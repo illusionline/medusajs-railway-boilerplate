@@ -232,12 +232,15 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
     setOpen(false)
   }
 
-  const shippingCountries = Array.isArray(SHIPPING_COUNTRIES)
-    ? SHIPPING_COUNTRIES
-    : []
-  const currencyOptions = Array.isArray(CURRENCY_PREFERENCE_OPTIONS)
-    ? CURRENCY_PREFERENCE_OPTIONS
-    : []
+  const shippingCountries = (
+    Array.isArray(SHIPPING_COUNTRIES) ? [...SHIPPING_COUNTRIES] : []
+  ).sort((a, b) => a.name.localeCompare(b.name, "en"))
+
+  const currencyOptions = (
+    Array.isArray(CURRENCY_PREFERENCE_OPTIONS)
+      ? [...CURRENCY_PREFERENCE_OPTIONS]
+      : []
+  ).sort((a, b) => a.fullLabel.localeCompare(b.fullLabel, "en"))
 
   const activeCountry = getShippingCountry(shipTo)
 

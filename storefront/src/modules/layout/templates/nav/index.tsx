@@ -29,13 +29,13 @@ export default async function Nav() {
       {/* Top Courier & Currency Strip (#000000 bg, border-b border-white/10) */}
       <div className="w-full bg-[#000000] border-b border-white/10 h-9">
         <div className="max-w-[1440px] mx-auto h-full px-4 md:px-8 lg:px-11 flex items-center justify-between gap-4">
-          <div className="hidden lg:block w-44" aria-hidden="true" />
-          <p className="text-[10px] uppercase tracking-[0.16em] text-white/80 truncate">
+          <div className="hidden md:block md:w-36 lg:w-44 shrink-0" aria-hidden="true" />
+          <p className="text-[10px] uppercase tracking-[0.16em] text-white/80 truncate text-left md:text-center flex-1 min-w-0">
             <span>COMPLIMENTARY UAE COURIER</span>
             <span className="mx-2.5 text-white/35">|</span>
             <span>WORLDWIDE DHL EXPRESS (AED 99)</span>
           </p>
-          <div className="flex items-center justify-end shrink-0 lg:w-44 h-full">
+          <div className="flex items-center justify-end shrink-0 md:w-36 lg:w-44 h-full">
             <CurrencySwitcher variant="topbar" />
           </div>
         </div>

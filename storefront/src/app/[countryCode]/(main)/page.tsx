@@ -464,10 +464,10 @@ export default async function Home(props: {
           <div
             className={clx(
               "absolute z-10 flex flex-col text-white",
-              "bottom-7 left-6 max-w-[80%] text-left items-start",
+              "bottom-7 max-w-[80%] text-left items-start",
               heroIsRight
-                ? "md:left-auto md:right-12 lg:right-16 md:max-w-none md:text-right md:items-end"
-                : "md:left-12 lg:left-16 md:max-w-none md:text-left md:items-start",
+                ? "left-6 sm:left-10 md:left-auto md:right-14 lg:right-16 md:max-w-none md:text-right md:items-end"
+                : "left-6 sm:left-10 md:left-14 lg:left-16 md:max-w-none md:text-left md:items-start",
               heroIsBottom
                 ? "md:top-auto md:bottom-14 lg:bottom-16"
                 : "md:bottom-auto md:top-14 lg:top-16"

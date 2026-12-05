@@ -7,6 +7,7 @@ import { DisplayCurrencyCode } from "@lib/util/format-display-price"
 
 export const PREFERENCES_COUNTRY_STORAGE_KEY = "illusion_ship_to_country"
 export const PREFERENCES_SYNC_EVENT = "illusion:preferences-updated"
+export const DEFAULT_SHIPPING_COUNTRY_ISO2 = "AE"
 
 export type ShippingCountryOption = {
   iso2: string
@@ -14,26 +15,15 @@ export type ShippingCountryOption = {
   defaultCurrency: DisplayCurrencyCode
 }
 
+/**
+ * Strictly sorted alphabetically ascending (A -> Z) by country label.
+ * Default selected value for new visitors remains UNITED ARAB EMIRATES (AE).
+ */
 export const SHIPPING_COUNTRIES: ShippingCountryOption[] = [
   {
-    iso2: "AE",
-    name: "UNITED ARAB EMIRATES",
-    defaultCurrency: "AED",
-  },
-  {
-    iso2: "SA",
-    name: "SAUDI ARABIA",
-    defaultCurrency: "SAR",
-  },
-  {
-    iso2: "QA",
-    name: "QATAR",
-    defaultCurrency: "QAR",
-  },
-  {
-    iso2: "KW",
-    name: "KUWAIT",
-    defaultCurrency: "KWD",
+    iso2: "AU",
+    name: "AUSTRALIA",
+    defaultCurrency: "AUD",
   },
   {
     iso2: "BH",
@@ -41,19 +31,9 @@ export const SHIPPING_COUNTRIES: ShippingCountryOption[] = [
     defaultCurrency: "AED",
   },
   {
-    iso2: "OM",
-    name: "OMAN",
-    defaultCurrency: "AED",
-  },
-  {
-    iso2: "GB",
-    name: "UNITED KINGDOM",
-    defaultCurrency: "GBP",
-  },
-  {
-    iso2: "US",
-    name: "UNITED STATES",
-    defaultCurrency: "USD",
+    iso2: "CA",
+    name: "CANADA",
+    defaultCurrency: "CAD",
   },
   {
     iso2: "FR",
@@ -71,19 +51,44 @@ export const SHIPPING_COUNTRIES: ShippingCountryOption[] = [
     defaultCurrency: "EUR",
   },
   {
+    iso2: "KW",
+    name: "KUWAIT",
+    defaultCurrency: "KWD",
+  },
+  {
+    iso2: "OM",
+    name: "OMAN",
+    defaultCurrency: "AED",
+  },
+  {
+    iso2: "QA",
+    name: "QATAR",
+    defaultCurrency: "QAR",
+  },
+  {
+    iso2: "SA",
+    name: "SAUDI ARABIA",
+    defaultCurrency: "SAR",
+  },
+  {
     iso2: "CH",
     name: "SWITZERLAND",
     defaultCurrency: "EUR",
   },
   {
-    iso2: "AU",
-    name: "AUSTRALIA",
-    defaultCurrency: "AUD",
+    iso2: "AE",
+    name: "UNITED ARAB EMIRATES",
+    defaultCurrency: "AED",
   },
   {
-    iso2: "CA",
-    name: "CANADA",
-    defaultCurrency: "CAD",
+    iso2: "GB",
+    name: "UNITED KINGDOM",
+    defaultCurrency: "GBP",
+  },
+  {
+    iso2: "US",
+    name: "UNITED STATES",
+    defaultCurrency: "USD",
   },
 ]
 
@@ -92,17 +97,21 @@ export type CurrencyPreferenceOption = {
   fullLabel: string
 }
 
+/**
+ * Strictly sorted alphabetically ascending (A -> Z) by displayed label text.
+ * Default selected currency remains AED.
+ */
 export const CURRENCY_PREFERENCE_OPTIONS: CurrencyPreferenceOption[] = [
+  { code: "AUD", fullLabel: "AUSTRALIA ($ AUD)" },
+  { code: "GBP", fullLabel: "BRITISH POUND (£ GBP)" },
+  { code: "CAD", fullLabel: "CANADA ($ CAD)" },
+  { code: "EUR", fullLabel: "EURO (€ EUR)" },
+  { code: "IRT", fullLabel: "IRANIAN TOMAN (IRT)" },
+  { code: "KWD", fullLabel: "KUWAIT (KWD)" },
+  { code: "QAR", fullLabel: "QATAR (QAR)" },
+  { code: "SAR", fullLabel: "SAUDI ARABIA (SAR)" },
   { code: "AED", fullLabel: "UNITED ARAB EMIRATES (AED د.إ)" },
   { code: "USD", fullLabel: "UNITED STATES ($ USD)" },
-  { code: "EUR", fullLabel: "EURO (€ EUR)" },
-  { code: "GBP", fullLabel: "BRITISH POUND (£ GBP)" },
-  { code: "SAR", fullLabel: "SAUDI ARABIA (SAR)" },
-  { code: "QAR", fullLabel: "QATAR (QAR)" },
-  { code: "KWD", fullLabel: "KUWAIT (KWD)" },
-  { code: "AUD", fullLabel: "AUSTRALIA ($ AUD)" },
-  { code: "CAD", fullLabel: "CANADA ($ CAD)" },
-  { code: "IRT", fullLabel: "IRANIAN TOMAN (IRT)" },
 ]
 
 export function isValidShippingCountry(iso2?: string | null): boolean {
@@ -113,8 +122,12 @@ export function isValidShippingCountry(iso2?: string | null): boolean {
 
 export function getShippingCountry(iso2?: string | null): ShippingCountryOption {
   const upper = (iso2 || "").trim().toUpperCase()
+  const match = SHIPPING_COUNTRIES.find((c) => c.iso2 === upper)
+  if (match) return match
   return (
-    SHIPPING_COUNTRIES.find((c) => c.iso2 === upper) || SHIPPING_COUNTRIES[0]
+    SHIPPING_COUNTRIES.find(
+      (c) => c.iso2 === DEFAULT_SHIPPING_COUNTRY_ISO2
+    ) || SHIPPING_COUNTRIES[0]
   )
 }
 
@@ -141,6 +154,6 @@ export function inferDefaultCountryFromCurrency(
     case "CAD":
       return "CA"
     default:
-      return "AE"
+      return DEFAULT_SHIPPING_COUNTRY_ISO2
   }
 }
