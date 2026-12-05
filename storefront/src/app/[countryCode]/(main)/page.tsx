@@ -25,6 +25,12 @@ export const metadata: Metadata = {
 
 const FALLBACK_EDITORIAL_IMAGE = "/images/hero-editorial.jpg"
 
+/**
+ * Shared FWRD horizontal container class applied to all 5 inner editorial/merchandising
+ * sections so every inner block aligns down one razor-sharp vertical plumb line.
+ */
+const INNER_CONTAINER = "w-full max-w-[1280px] mx-auto px-6 md:px-12 lg:px-16"
+
 type EditorialOverlayPosition =
   | "top-left"
   | "bottom-left"
@@ -148,14 +154,13 @@ function resolveEditorialOverlay(
 }
 
 /**
- * Reusable Full-Bleed Editorial Safe-Zone Panel (Option A + Option C + Option D):
- * - Strict narrow safe-zone column (`195px–235px`) at FWRD `clamp(21px, 2.0vw, 28px)` scale
- * - Desktop rightward focal nudge (`objectPosition: "64% 16%"` + subtle `scale(1.06) translateX(3%)`)
- *   with directional edge-only scrim so the model's face & gown are never darkened or covered
- * - Mobile (`<md`) bottom-left safe-zone (`bottom-6 left-5 max-w-[78%]`) keeping `object-top` face clear
- * - Full support for `product.metadata` overrides (`editorial_title`, `editorial_subtitle`, `editorial_position`)
+ * Zero-Crop `aspect-[4/5]` Checkerboard Full-Bleed Column:
+ * - Strictly `aspect-[4/5]` with `object-cover object-center` and ZERO zoom/scale transforms
+ *   so 100% of the crown of her head and 100% of her shoes/hem remain visible at all widths.
+ * - Preserves narrow Safe-Zone overlay copy (`195px–225px`, `clamp(20px, 1.85vw, 26px)`)
+ *   and `metadata.editorial_title` / `editorial_subtitle` / `editorial_position` overrides.
  */
-function FullBleedEditorialPanel({
+function CheckerboardFullBleedColumn({
   href,
   imageSrc,
   imageAlt,
@@ -164,8 +169,6 @@ function FullBleedEditorialPanel({
   subtitle,
   ctaLabel,
   position = "top-left",
-  isHero = false,
-  priority = false,
   className,
 }: {
   href: string
@@ -176,104 +179,74 @@ function FullBleedEditorialPanel({
   subtitle: string
   ctaLabel: string
   position?: EditorialOverlayPosition
-  isHero?: boolean
-  priority?: boolean
   className?: string
 }) {
   const isRight = position === "top-right" || position === "bottom-right"
   const isBottom = position === "bottom-left" || position === "bottom-right"
-
-  const HeadingTag = isHero ? "h1" : "h2"
 
   return (
     <LocalizedClientLink
       href={href}
       aria-label={`${ctaLabel} — ${imageAlt}`}
       className={clx(
-        "group relative block w-full overflow-hidden bg-[#0A0A0A]",
-        isHero
-          ? "h-[76vh] lg:h-[84vh] min-h-[520px]"
-          : "min-h-[600px] lg:min-h-[760px]",
+        "group relative block w-full aspect-[4/5] overflow-hidden bg-neutral-900",
         className
       )}
     >
-      {/* Gown Photography with Option C Subject Focal Nudge on Desktop */}
       <Image
         src={imageSrc}
         alt={imageAlt}
         fill
-        priority={priority}
         quality={90}
-        sizes={isHero ? "100vw" : "(max-width: 1024px) 100vw, 50vw"}
-        className={clx(
-          "object-cover object-top transition-transform duration-700 ease-luxury",
-          isRight
-            ? "md:object-[36%_16%] md:scale-[1.06] md:-translate-x-[3%] md:group-hover:scale-[1.075]"
-            : "md:object-[64%_16%] md:scale-[1.06] md:translate-x-[3%] md:group-hover:scale-[1.075]"
-        )}
+        sizes="(max-width: 1024px) 100vw, 576px"
+        className="object-cover object-center"
       />
 
-      {/* Mobile (<md) Bottom-Only Scrim for Bottom-Left Face Protection */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-black/68 via-black/24 to-transparent md:hidden" />
+      {/* Mobile (<md) Bottom-Only Soft Scrim */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/65 via-black/22 to-transparent md:hidden" />
 
-      {/* Desktop (>=md) Narrow Edge-Only Safe-Zone Scrim (Never Darkens Model's Skin/Gown) */}
+      {/* Desktop (>=md) Subtle Side-Edge Safe-Zone Scrim */}
       <div
         className={clx(
-          "pointer-events-none hidden md:block absolute inset-y-0 w-[52%]",
+          "pointer-events-none hidden md:block absolute inset-y-0 w-[48%]",
           isRight
             ? "right-0 bg-gradient-to-l from-black/45 via-black/15 to-transparent"
             : "left-0 bg-gradient-to-r from-black/45 via-black/15 to-transparent"
         )}
       />
 
-      {/* Safe-Zone Copy Container:
-          - Mobile (<md): anchored bottom-left (bottom-6 left-5 max-w-[78%]) away from face
-          - Desktop (>=md): anchored in strict narrow architectural wall column */}
+      {/* Safe-Zone Copy Container */}
       <div
         className={clx(
           "absolute z-10 flex flex-col text-white",
           "bottom-6 left-5 max-w-[78%] text-left items-start",
           isRight
-            ? "md:left-auto md:right-10 lg:right-12 md:max-w-none md:text-right md:items-end"
-            : "md:left-10 lg:left-12 md:max-w-none md:text-left md:items-start",
+            ? "md:left-auto md:right-8 lg:right-10 md:max-w-none md:text-right md:items-end"
+            : "md:left-8 lg:left-10 md:max-w-none md:text-left md:items-start",
           isBottom
-            ? "md:top-auto md:bottom-12 lg:bottom-14"
-            : "md:bottom-auto md:top-12 lg:top-14"
+            ? "md:top-auto md:bottom-10 lg:bottom-12"
+            : "md:bottom-auto md:top-10 lg:top-12"
         )}
       >
-        <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/85 mb-2.5">
+        <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/85 mb-2">
           {kicker}
         </span>
 
-        <HeadingTag
+        <h2
           style={{
             fontFamily: "var(--font-editorial)",
-            fontSize: isHero
-              ? "clamp(23px, 2.3vw, 32px)"
-              : "clamp(21px, 2.0vw, 28px)",
+            fontSize: "clamp(20px, 1.85vw, 26px)",
           }}
-          className={clx(
-            "font-medium uppercase leading-[1.12] tracking-[0.04em] text-white whitespace-pre-line",
-            isHero
-              ? "max-w-[250px] md:max-w-[235px] lg:max-w-[265px] xl:max-w-[290px]"
-              : "max-w-[235px] sm:max-w-[215px] md:max-w-[195px] lg:max-w-[205px] xl:max-w-[235px]"
-          )}
+          className="font-medium uppercase leading-[1.12] tracking-[0.04em] text-white whitespace-pre-line max-w-[225px] md:max-w-[195px] xl:max-w-[225px]"
         >
           {title}
-        </HeadingTag>
+        </h2>
 
-        <p
-          className={clx(
-            "mt-3 text-[12px] leading-[1.45] text-white/85 whitespace-pre-line",
-            isHero
-              ? "max-w-[240px] md:max-w-[215px] xl:max-w-[245px]"
-              : "max-w-[225px] sm:max-w-[205px] md:max-w-[185px] lg:max-w-[195px] xl:max-w-[220px]"
-          )}
-        >
+        <p className="mt-2.5 text-[12px] leading-[1.45] text-white/85 whitespace-pre-line max-w-[215px] md:max-w-[185px] xl:max-w-[215px]">
           {subtitle}
         </p>
 
-        <span className="mt-5 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-white underline underline-offset-[6px] decoration-white/85 group-hover:decoration-white">
+        <span className="mt-4 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-white underline underline-offset-[6px] decoration-white/85 group-hover:decoration-white">
           {ctaLabel}
         </span>
       </div>
@@ -316,7 +289,6 @@ export default async function Home(props: {
   const p6 = pickProduct(products, 6)
   const p7 = pickProduct(products, 7)
 
-  // Resolve Safe-Zone Editorial Overlays (with Option D Medusa metadata support)
   const heroOverlay = resolveEditorialOverlay(p0, {
     title: "ARCHITECTURAL\nEVENINGWEAR",
     subtitle:
@@ -338,7 +310,6 @@ export default async function Home(props: {
     defaultPosition: "top-left",
   })
 
-  // Force bespoke message on Block #2 Right unless explicitly overridden via metadata.editorial_subtitle
   const p4HasExplicitSubtitle =
     p4?.metadata &&
     typeof (p4.metadata as Record<string, unknown>).editorial_subtitle ===
@@ -417,163 +388,230 @@ export default async function Home(props: {
     },
   ]
 
+  const heroIsRight =
+    heroOverlay.position === "top-right" ||
+    heroOverlay.position === "bottom-right"
+  const heroIsBottom =
+    heroOverlay.position === "bottom-left" ||
+    heroOverlay.position === "bottom-right"
+
   return (
-    /* Exact 16px FWRD White Frame (`p-4`) & 16px Stacked Section Gaps (`space-y-4`) */
-    <div className="bg-[#FFFFFF] text-[#0A0A0A] w-full p-4 space-y-4">
+    /* Unpadded outer wrapper: full-bleed banners reach 100vw edge-to-edge while `space-y-4` enforces strict 16px white vertical gaps */
+    <div className="bg-[#FFFFFF] text-[#0A0A0A] w-full pb-4 space-y-4">
       {/* =====================================================================
-          SECTION 1 — FULL-BLEED EDITORIAL HERO (Inside 16px White Frame)
+          SECTION 1 — EDGE-TO-EDGE FULL-BLEED MAIN HERO BANNER
+          Flush top against #000000 sticky header & flush left/right viewport edges
       ====================================================================== */}
-      <section className="w-full">
-        <FullBleedEditorialPanel
+      <section className="w-full mt-0 mx-0 px-0">
+        <LocalizedClientLink
           href={getProductHref(p0)}
-          imageSrc={getSlotImage(products, 0)}
-          imageAlt={getCleanTitle(p0, "ILLUSION — Collection I Nocturne")}
-          kicker="COLLECTION I — NOCTURNE"
-          title={heroOverlay.title}
-          subtitle={heroOverlay.subtitle}
-          ctaLabel="Shop the Gown"
-          position={heroOverlay.position}
-          isHero
-          priority
-        />
+          aria-label={`Shop the Gown — ${getCleanTitle(
+            p0,
+            "ILLUSION Collection I Nocturne"
+          )}`}
+          className="group relative block w-full h-[78vh] lg:h-[86vh] min-h-[540px] overflow-hidden bg-neutral-900"
+        >
+          <Image
+            src={getSlotImage(products, 0)}
+            alt={getCleanTitle(p0, "ILLUSION — Collection I Nocturne")}
+            fill
+            priority
+            quality={90}
+            sizes="100vw"
+            className="object-cover object-top md:object-center"
+          />
+
+          {/* Mobile (<md) Bottom-Only Scrim */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-black/68 via-black/24 to-transparent md:hidden" />
+
+          {/* Desktop (>=md) Side Safe-Zone Scrim */}
+          <div
+            className={clx(
+              "pointer-events-none hidden md:block absolute inset-y-0 w-[48%]",
+              heroIsRight
+                ? "right-0 bg-gradient-to-l from-black/48 via-black/18 to-transparent"
+                : "left-0 bg-gradient-to-r from-black/48 via-black/18 to-transparent"
+            )}
+          />
+
+          <div
+            className={clx(
+              "absolute z-10 flex flex-col text-white",
+              "bottom-7 left-6 max-w-[80%] text-left items-start",
+              heroIsRight
+                ? "md:left-auto md:right-12 lg:right-16 md:max-w-none md:text-right md:items-end"
+                : "md:left-12 lg:left-16 md:max-w-none md:text-left md:items-start",
+              heroIsBottom
+                ? "md:top-auto md:bottom-14 lg:bottom-16"
+                : "md:bottom-auto md:top-14 lg:top-16"
+            )}
+          >
+            <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/85 mb-2.5">
+              COLLECTION I — NOCTURNE
+            </span>
+
+            <h1
+              style={{
+                fontFamily: "var(--font-editorial)",
+                fontSize: "clamp(24px, 2.4vw, 34px)",
+              }}
+              className="font-medium uppercase leading-[1.1] tracking-[0.04em] text-white whitespace-pre-line max-w-[260px] md:max-w-[250px] lg:max-w-[290px] xl:max-w-[320px]"
+            >
+              {heroOverlay.title}
+            </h1>
+
+            <p className="mt-3 text-[12px] leading-[1.45] text-white/85 whitespace-pre-line max-w-[245px] md:max-w-[225px] xl:max-w-[255px]">
+              {heroOverlay.subtitle}
+            </p>
+
+            <span className="mt-5 inline-block text-[11px] uppercase tracking-[0.18em] font-medium text-white underline underline-offset-[6px] decoration-white/85 group-hover:decoration-white">
+              Shop the Gown
+            </span>
+          </div>
+        </LocalizedClientLink>
       </section>
 
       {/* =====================================================================
           SECTION 2 — DOUBLE BLOCK #1: FWRD ASYMMETRIC 50/50 CHECKERBOARD
-          Left: Full-Bleed Safe-Zone Editorial | Right: #F5F5F5 Framed Gallery Mat
+          Unified max-w-[1280px] container | Zero-crop aspect-[4/5] left + #F5F5F5 mat right
       ====================================================================== */}
-      <section className="w-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-0">
-        {/* Left Column: Full-Bleed Dark Editorial (Product #1) */}
-        <FullBleedEditorialPanel
-          href={getProductHref(p1)}
-          imageSrc={getSlotImage(products, 1)}
-          imageAlt={getCleanTitle(p1, "ILLUSION Atelier Spotlight")}
-          kicker="ATELIER SPOTLIGHT"
-          title={spotlightOverlay.title}
-          subtitle={spotlightOverlay.subtitle}
-          ctaLabel="Shop the Gown"
-          position={spotlightOverlay.position}
-        />
+      <section className={INNER_CONTAINER}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch gap-4 lg:gap-0">
+          {/* Left Column: Zero-Crop aspect-[4/5] Full-Bleed Editorial (Product #1) */}
+          <CheckerboardFullBleedColumn
+            href={getProductHref(p1)}
+            imageSrc={getSlotImage(products, 1)}
+            imageAlt={getCleanTitle(p1, "ILLUSION Atelier Spotlight")}
+            kicker="ATELIER SPOTLIGHT"
+            title={spotlightOverlay.title}
+            subtitle={spotlightOverlay.subtitle}
+            ctaLabel="Shop the Gown"
+            position={spotlightOverlay.position}
+          />
 
-        {/* Right Column: FWRD #F5F5F5 Light-Grey Gallery Mat (Product #2) */}
-        <div className="bg-[#F5F5F5] px-8 py-12 md:px-16 lg:px-24 flex flex-col items-center justify-center">
-          <LocalizedClientLink
-            href={getProductHref(p2)}
-            className="group block w-full max-w-[420px]"
-          >
-            <div className="relative w-full aspect-[4/5] overflow-hidden bg-white">
-              <Image
-                src={p2Images[0]}
-                alt={getCleanTitle(p2, "ILLUSION Evening Gown")}
-                fill
-                quality={88}
-                sizes="(max-width: 1024px) 85vw, 420px"
-                className="object-cover object-top"
-              />
-              {p2Images[1] && p2Images[1] !== p2Images[0] && (
+          {/* Right Column: #F5F5F5 Light-Grey Gallery Mat (Product #2) */}
+          <div className="bg-[#F5F5F5] px-8 py-10 lg:px-10 lg:py-8 xl:px-14 xl:py-10 flex flex-col items-center justify-center">
+            <LocalizedClientLink
+              href={getProductHref(p2)}
+              className="group flex flex-col items-center w-full"
+            >
+              <div className="relative w-[74%] lg:w-[66%] max-w-[380px] aspect-[4/5] overflow-hidden bg-white">
                 <Image
-                  src={p2Images[1]}
-                  alt={`${getCleanTitle(p2, "ILLUSION")} — Alternate View`}
+                  src={p2Images[0]}
+                  alt={getCleanTitle(p2, "ILLUSION Evening Gown")}
                   fill
                   quality={88}
-                  sizes="(max-width: 1024px) 85vw, 420px"
-                  className="object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                  sizes="(max-width: 1024px) 74vw, 380px"
+                  className="object-cover object-center"
                 />
-              )}
-            </div>
-
-            <div className="mt-7 text-center max-w-sm mx-auto">
-              <h2
-                style={{ fontFamily: "var(--font-editorial)" }}
-                className="text-lg sm:text-xl font-medium uppercase tracking-[0.05em] leading-[1.15] text-[#0A0A0A]"
-              >
-                {getCleanTitle(p2, "THE EVENING EDIT")}
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#0A0A0A]/65 line-clamp-2">
-                {getCleanCaption(
-                  p2,
-                  "Pure architectural lines cut to command attention from every angle."
+                {p2Images[1] && p2Images[1] !== p2Images[0] && (
+                  <Image
+                    src={p2Images[1]}
+                    alt={`${getCleanTitle(p2, "ILLUSION")} — Alternate View`}
+                    fill
+                    quality={88}
+                    sizes="(max-width: 1024px) 74vw, 380px"
+                    className="object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                  />
                 )}
-              </p>
-              <span className="mt-4 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-[#0A0A0A] underline underline-offset-[5px] group-hover:opacity-65 transition-opacity">
-                Shop Now
-              </span>
-            </div>
-          </LocalizedClientLink>
+              </div>
+
+              <div className="mt-5 text-center max-w-xs mx-auto">
+                <h2
+                  style={{ fontFamily: "var(--font-editorial)" }}
+                  className="text-base sm:text-lg font-medium uppercase tracking-[0.05em] leading-[1.15] text-[#0A0A0A]"
+                >
+                  {getCleanTitle(p2, "THE EVENING EDIT")}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#0A0A0A]/65 line-clamp-2">
+                  {getCleanCaption(
+                    p2,
+                    "Pure architectural lines cut to command attention from every angle."
+                  )}
+                </p>
+                <span className="mt-3 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-[#0A0A0A] underline underline-offset-[5px] group-hover:opacity-65 transition-opacity">
+                  Shop Now
+                </span>
+              </div>
+            </LocalizedClientLink>
+          </div>
         </div>
       </section>
 
       {/* =====================================================================
           SECTION 3 — DOUBLE BLOCK #2: FLIPPED 50/50 CHECKERBOARD
-          Left: #F5F5F5 Framed Gallery Mat | Right: Full-Bleed Safe-Zone Editorial
+          Unified max-w-[1280px] container | #F5F5F5 mat left + Zero-crop aspect-[4/5] right
       ====================================================================== */}
-      <section className="w-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-0">
-        {/* Left Column: FWRD #F5F5F5 Light-Grey Gallery Mat (Product #3) */}
-        <div className="bg-[#F5F5F5] px-8 py-12 md:px-16 lg:px-24 flex flex-col items-center justify-center order-2 lg:order-1">
-          <LocalizedClientLink
-            href={getProductHref(p3)}
-            className="group block w-full max-w-[420px]"
-          >
-            <div className="relative w-full aspect-[4/5] overflow-hidden bg-white">
-              <Image
-                src={p3Images[0]}
-                alt={getCleanTitle(p3, "ILLUSION Gown")}
-                fill
-                quality={88}
-                sizes="(max-width: 1024px) 85vw, 420px"
-                className="object-cover object-top"
-              />
-              {p3Images[1] && p3Images[1] !== p3Images[0] && (
+      <section className={INNER_CONTAINER}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch gap-4 lg:gap-0">
+          {/* Left Column: #F5F5F5 Light-Grey Gallery Mat (Product #3) */}
+          <div className="bg-[#F5F5F5] px-8 py-10 lg:px-10 lg:py-8 xl:px-14 xl:py-10 flex flex-col items-center justify-center order-2 lg:order-1">
+            <LocalizedClientLink
+              href={getProductHref(p3)}
+              className="group flex flex-col items-center w-full"
+            >
+              <div className="relative w-[74%] lg:w-[66%] max-w-[380px] aspect-[4/5] overflow-hidden bg-white">
                 <Image
-                  src={p3Images[1]}
-                  alt={`${getCleanTitle(p3, "ILLUSION")} — Alternate View`}
+                  src={p3Images[0]}
+                  alt={getCleanTitle(p3, "ILLUSION Gown")}
                   fill
                   quality={88}
-                  sizes="(max-width: 1024px) 85vw, 420px"
-                  className="object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                  sizes="(max-width: 1024px) 74vw, 380px"
+                  className="object-cover object-center"
                 />
-              )}
-            </div>
-
-            <div className="mt-7 text-center max-w-sm mx-auto">
-              <h2
-                style={{ fontFamily: "var(--font-editorial)" }}
-                className="text-lg sm:text-xl font-medium uppercase tracking-[0.05em] leading-[1.15] text-[#0A0A0A]"
-              >
-                {getCleanTitle(p3, "MODERN COUTURE")}
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#0A0A0A]/65 line-clamp-2">
-                {getCleanCaption(
-                  p3,
-                  "Refined drapery and couture hand-finishing conceived in our Dubai atelier."
+                {p3Images[1] && p3Images[1] !== p3Images[0] && (
+                  <Image
+                    src={p3Images[1]}
+                    alt={`${getCleanTitle(p3, "ILLUSION")} — Alternate View`}
+                    fill
+                    quality={88}
+                    sizes="(max-width: 1024px) 74vw, 380px"
+                    className="object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                  />
                 )}
-              </p>
-              <span className="mt-4 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-[#0A0A0A] underline underline-offset-[5px] group-hover:opacity-65 transition-opacity">
-                Shop Now
-              </span>
-            </div>
-          </LocalizedClientLink>
-        </div>
+              </div>
 
-        {/* Right Column: Full-Bleed Safe-Zone Editorial (Product #4) */}
-        <FullBleedEditorialPanel
-          href={getProductHref(p4)}
-          imageSrc={getSlotImage(products, 4)}
-          imageAlt={getCleanTitle(p4, "ILLUSION Made-to-Measure")}
-          kicker="MADE-TO-MEASURE PRECISION"
-          title={mtmOverlay.title}
-          subtitle={mtmSubtitle}
-          ctaLabel="Discover the Gown"
-          position={mtmOverlay.position}
-          className="order-1 lg:order-2"
-        />
+              <div className="mt-5 text-center max-w-xs mx-auto">
+                <h2
+                  style={{ fontFamily: "var(--font-editorial)" }}
+                  className="text-base sm:text-lg font-medium uppercase tracking-[0.05em] leading-[1.15] text-[#0A0A0A]"
+                >
+                  {getCleanTitle(p3, "MODERN COUTURE")}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#0A0A0A]/65 line-clamp-2">
+                  {getCleanCaption(
+                    p3,
+                    "Refined drapery and couture hand-finishing conceived in our Dubai atelier."
+                  )}
+                </p>
+                <span className="mt-3 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-[#0A0A0A] underline underline-offset-[5px] group-hover:opacity-65 transition-opacity">
+                  Shop Now
+                </span>
+              </div>
+            </LocalizedClientLink>
+          </div>
+
+          {/* Right Column: Zero-Crop aspect-[4/5] Full-Bleed Editorial (Product #4) */}
+          <CheckerboardFullBleedColumn
+            href={getProductHref(p4)}
+            imageSrc={getSlotImage(products, 4)}
+            imageAlt={getCleanTitle(p4, "ILLUSION Made-to-Measure")}
+            kicker="MADE-TO-MEASURE PRECISION"
+            title={mtmOverlay.title}
+            subtitle={mtmSubtitle}
+            ctaLabel="Discover the Gown"
+            position={mtmOverlay.position}
+            className="order-1 lg:order-2"
+          />
+        </div>
       </section>
 
       {/* =====================================================================
           SECTION 4 — NEW ARRIVALS: 4-UP PORTRAIT MERCHANDISING ROW
+          Unified max-w-[1280px] container
       ====================================================================== */}
-      <section className="bg-[#FFFFFF] pt-10 pb-8 md:pt-14 md:pb-12">
-        <div className="w-full">
+      <section className={INNER_CONTAINER}>
+        <div className="pt-8 pb-6 md:pt-12 md:pb-8">
           <div className="mb-7 md:mb-9 flex flex-col items-center justify-center relative">
             <h2 className="text-[13px] font-medium uppercase tracking-[0.18em] text-[#0A0A0A]">
               NEW ARRIVALS
@@ -606,10 +644,11 @@ export default async function Home(props: {
 
       {/* =====================================================================
           SECTION 5 — TRIPLE MAGAZINE STRIP (3-UP PORTRAIT EDITORIAL)
+          Unified max-w-[1280px] container
       ====================================================================== */}
-      <section className="bg-[#F5F5F5] px-4 py-12 md:px-8 md:py-16">
-        <div className="w-full">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-4">
+      <section className={INNER_CONTAINER}>
+        <div className="bg-[#F5F5F5] p-6 md:p-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-5">
             {tripleStripItems.map((entry, idx) => {
               const itemTitle = getCleanTitle(
                 entry.product,
@@ -626,9 +665,9 @@ export default async function Home(props: {
                       src={entry.image}
                       alt={itemTitle}
                       fill
-                      quality={86}
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover object-top transition-transform duration-500 ease-luxury group-hover:scale-[1.02]"
+                      quality={88}
+                      sizes="(max-width: 768px) 100vw, 380px"
+                      className="object-cover object-center"
                     />
                   </div>
 
@@ -654,9 +693,10 @@ export default async function Home(props: {
       </section>
 
       {/* =====================================================================
-          SECTION 6 — FULL-WIDTH 50/50 SEAMLESS DIPTYCH BANNER (CENTER-SEAM)
+          SECTION 6 — EDGE-TO-EDGE FULL-BLEED 50/50 SEAMLESS DIPTYCH BANNER
+          100vw breakout (w-full mx-0 px-0) with center seam & 16px white space above/below
       ====================================================================== */}
-      <section className="relative w-full bg-[#0A0A0A] overflow-hidden">
+      <section className="relative w-full mx-0 px-0 bg-neutral-900 overflow-hidden">
         <LocalizedClientLink
           href={getProductHref(diptychProduct)}
           className="group block relative w-full"
@@ -667,7 +707,7 @@ export default async function Home(props: {
           }
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
-            <div className="relative aspect-[4/5] md:aspect-auto md:min-h-[76vh] overflow-hidden">
+            <div className="relative aspect-[4/5] overflow-hidden">
               <Image
                 src={diptychLeftImg}
                 alt={
@@ -678,11 +718,11 @@ export default async function Home(props: {
                 fill
                 quality={88}
                 sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover object-top transition-transform duration-700 ease-luxury group-hover:scale-[1.015]"
+                className="object-cover object-center"
               />
             </div>
 
-            <div className="relative hidden md:block md:min-h-[76vh] overflow-hidden">
+            <div className="relative hidden md:block aspect-[4/5] overflow-hidden">
               <Image
                 src={diptychRightImg}
                 alt={
@@ -693,7 +733,7 @@ export default async function Home(props: {
                 fill
                 quality={88}
                 sizes="50vw"
-                className="object-cover object-top transition-transform duration-700 ease-luxury group-hover:scale-[1.015]"
+                className="object-cover object-center"
               />
             </div>
           </div>
@@ -724,9 +764,10 @@ export default async function Home(props: {
 
       {/* =====================================================================
           SECTION 7 — BEST SELLERS: 4-UP (OR 8-UP) PORTRAIT GRID
+          Unified max-w-[1280px] container
       ====================================================================== */}
-      <section className="bg-[#FFFFFF] pt-10 pb-8 md:pt-14 md:pb-10">
-        <div className="w-full">
+      <section className={INNER_CONTAINER}>
+        <div className="pt-8 pb-6 md:pt-12 md:pb-8">
           <div className="mb-7 md:mb-9 flex flex-col items-center justify-center relative">
             <h2 className="text-[13px] font-medium uppercase tracking-[0.18em] text-[#0A0A0A]">
               BEST SELLERS
