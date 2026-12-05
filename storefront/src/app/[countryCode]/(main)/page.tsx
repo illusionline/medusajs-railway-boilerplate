@@ -26,10 +26,10 @@ export const metadata: Metadata = {
 const FALLBACK_EDITORIAL_IMAGE = "/images/hero-editorial.jpg"
 
 /**
- * Shared FWRD horizontal container class applied to all 5 inner editorial/merchandising
- * sections so every inner block aligns down one razor-sharp vertical plumb line.
+ * Wider FWRD Content Frame (~94% viewport fill on 1440px screens: 44px side margins,
+ * scaling smoothly down to 16px on mobile) shared across all 5 inner sections.
  */
-const INNER_CONTAINER = "w-full max-w-[1280px] mx-auto px-6 md:px-12 lg:px-16"
+const INNER_CONTAINER = "w-full max-w-[1440px] mx-auto px-4 md:px-8 lg:px-11"
 
 type EditorialOverlayPosition =
   | "top-left"
@@ -154,13 +154,12 @@ function resolveEditorialOverlay(
 }
 
 /**
- * Zero-Crop `aspect-[4/5]` Checkerboard Full-Bleed Column:
- * - Strictly `aspect-[4/5]` with `object-cover object-center` and ZERO zoom/scale transforms
- *   so 100% of the crown of her head and 100% of her shoes/hem remain visible at all widths.
- * - Preserves narrow Safe-Zone overlay copy (`195px–225px`, `clamp(20px, 1.85vw, 26px)`)
- *   and `metadata.editorial_title` / `editorial_subtitle` / `editorial_position` overrides.
+ * Full-Bleed `4:5` Checkerboard Half with Container-Proportional (`cqw`) Zoom Scaling:
+ * - Zero cropping (`aspect-[4/5]` + `object-cover object-center`)
+ * - Strict `35%` (`35cqw`) safe-zone text lane (`top: 7.5%`, `left: 6.5%`) on >=768px
+ *   so resizing the window scales padding & typography proportionally without touching the model.
  */
-function CheckerboardFullBleedColumn({
+function CheckerboardFullBleedHalf({
   href,
   imageSrc,
   imageAlt,
@@ -182,75 +181,105 @@ function CheckerboardFullBleedColumn({
   className?: string
 }) {
   const isRight = position === "top-right" || position === "bottom-right"
-  const isBottom = position === "bottom-left" || position === "bottom-right"
 
   return (
     <LocalizedClientLink
       href={href}
       aria-label={`${ctaLabel} — ${imageAlt}`}
-      className={clx(
-        "group relative block w-full aspect-[4/5] overflow-hidden bg-neutral-900",
-        className
-      )}
+      style={{ containerType: "inline-size" }}
+      className={clx("group block fwrd-checker-photo", className)}
     >
       <Image
         src={imageSrc}
         alt={imageAlt}
         fill
         quality={90}
-        sizes="(max-width: 1024px) 100vw, 576px"
+        sizes="(max-width: 768px) 100vw, 50vw"
         className="object-cover object-center"
       />
 
-      {/* Mobile (<md) Bottom-Only Soft Scrim */}
+      {/* Mobile (<768px) Soft Bottom Scrim */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/65 via-black/22 to-transparent md:hidden" />
 
-      {/* Desktop (>=md) Subtle Side-Edge Safe-Zone Scrim */}
+      {/* Desktop/Tablet (>=768px) Narrow Side Safe-Zone Scrim */}
       <div
         className={clx(
-          "pointer-events-none hidden md:block absolute inset-y-0 w-[48%]",
+          "pointer-events-none hidden md:block absolute inset-y-0 w-[46%]",
           isRight
             ? "right-0 bg-gradient-to-l from-black/45 via-black/15 to-transparent"
             : "left-0 bg-gradient-to-r from-black/45 via-black/15 to-transparent"
         )}
       />
 
-      {/* Safe-Zone Copy Container */}
-      <div
-        className={clx(
-          "absolute z-10 flex flex-col text-white",
-          "bottom-6 left-5 max-w-[78%] text-left items-start",
-          isRight
-            ? "md:left-auto md:right-8 lg:right-10 md:max-w-none md:text-right md:items-end"
-            : "md:left-8 lg:left-10 md:max-w-none md:text-left md:items-start",
-          isBottom
-            ? "md:top-auto md:bottom-10 lg:bottom-12"
-            : "md:bottom-auto md:top-10 lg:top-12"
-        )}
-      >
-        <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/85 mb-2">
-          {kicker}
-        </span>
-
-        <h2
-          style={{
-            fontFamily: "var(--font-editorial)",
-            fontSize: "clamp(20px, 1.85vw, 26px)",
-          }}
-          className="font-medium uppercase leading-[1.12] tracking-[0.04em] text-white whitespace-pre-line max-w-[225px] md:max-w-[195px] xl:max-w-[225px]"
-        >
-          {title}
-        </h2>
-
-        <p className="mt-2.5 text-[12px] leading-[1.45] text-white/85 whitespace-pre-line max-w-[215px] md:max-w-[185px] xl:max-w-[215px]">
-          {subtitle}
-        </p>
-
-        <span className="mt-4 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-white underline underline-offset-[6px] decoration-white/85 group-hover:decoration-white">
-          {ctaLabel}
-        </span>
+      <div className="fwrd-checker-overlay" data-pos={position}>
+        <span className="fwrd-checker-kicker">{kicker}</span>
+        <h2 className="fwrd-checker-headline">{title}</h2>
+        <p className="fwrd-checker-subtitle">{subtitle}</p>
+        <span className="fwrd-checker-cta">{ctaLabel}</span>
       </div>
     </LocalizedClientLink>
+  )
+}
+
+/**
+ * `#F5F5F5` Gallery Mat `4:5` Checkerboard Half with Container-Proportional (`cqw`) Zoom Scaling:
+ * - Locked to `aspect-[4/5]` on >=768px (`containerType: "inline-size"`) so both halves form a true `8:5` row
+ * - Inset dress portrait is always `68%` of the half-column width (no pixel cap!) with `cqw`-scaled copy underneath.
+ */
+function CheckerboardGalleryMatHalf({
+  href,
+  primaryImage,
+  secondaryImage,
+  title,
+  caption,
+  className,
+}: {
+  href: string
+  primaryImage: string
+  secondaryImage?: string
+  title: string
+  caption: string
+  className?: string
+}) {
+  return (
+    <div
+      style={{ containerType: "inline-size" }}
+      className={clx("fwrd-checker-mat", className)}
+    >
+      <LocalizedClientLink
+        href={href}
+        className="group fwrd-checker-mat-inner"
+      >
+        <div className="fwrd-checker-mat-portrait">
+          <Image
+            src={primaryImage}
+            alt={title}
+            fill
+            quality={88}
+            sizes="(max-width: 768px) 74vw, 34vw"
+            className="object-cover object-center"
+          />
+          {secondaryImage && secondaryImage !== primaryImage && (
+            <Image
+              src={secondaryImage}
+              alt={`${title} — Alternate View`}
+              fill
+              quality={88}
+              sizes="(max-width: 768px) 74vw, 34vw"
+              className="object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+            />
+          )}
+        </div>
+
+        <div className="fwrd-checker-mat-copy">
+          <h2 className="fwrd-checker-mat-title line-clamp-2">{title}</h2>
+          <p className="fwrd-checker-mat-caption line-clamp-2">{caption}</p>
+          <span className="fwrd-checker-mat-link group-hover:opacity-65 transition-opacity">
+            Shop Now
+          </span>
+        </div>
+      </LocalizedClientLink>
+    </div>
   )
 }
 
@@ -396,13 +425,11 @@ export default async function Home(props: {
     heroOverlay.position === "bottom-right"
 
   return (
-    /* Unpadded outer wrapper: full-bleed banners reach 100vw edge-to-edge while `space-y-4` enforces strict 16px white vertical gaps */
     <div className="bg-[#FFFFFF] text-[#0A0A0A] w-full pb-4 space-y-4">
       {/* =====================================================================
-          SECTION 1 — EDGE-TO-EDGE FULL-BLEED MAIN HERO BANNER
-          Flush top against #000000 sticky header & flush left/right viewport edges
+          SECTION 1 — EDGE-TO-EDGE FULL-BLEED MAIN HERO BANNER (px-0 max-w-none)
       ====================================================================== */}
-      <section className="w-full mt-0 mx-0 px-0">
+      <section className="w-full mt-0 mx-0 px-0 max-w-none">
         <LocalizedClientLink
           href={getProductHref(p0)}
           aria-label={`Shop the Gown — ${getCleanTitle(
@@ -472,13 +499,12 @@ export default async function Home(props: {
       </section>
 
       {/* =====================================================================
-          SECTION 2 — DOUBLE BLOCK #1: FWRD ASYMMETRIC 50/50 CHECKERBOARD
-          Unified max-w-[1280px] container | Zero-crop aspect-[4/5] left + #F5F5F5 mat right
+          SECTION 2 — DOUBLE BLOCK #1: PROPORTIONAL 8:5 CHECKERBOARD
+          Left: 4:5 Full-Bleed Photo | Right: 4:5 #F5F5F5 Gallery Mat
       ====================================================================== */}
       <section className={INNER_CONTAINER}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch gap-4 lg:gap-0">
-          {/* Left Column: Zero-Crop aspect-[4/5] Full-Bleed Editorial (Product #1) */}
-          <CheckerboardFullBleedColumn
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-0">
+          <CheckerboardFullBleedHalf
             href={getProductHref(p1)}
             imageSrc={getSlotImage(products, 1)}
             imageAlt={getCleanTitle(p1, "ILLUSION Atelier Spotlight")}
@@ -489,110 +515,38 @@ export default async function Home(props: {
             position={spotlightOverlay.position}
           />
 
-          {/* Right Column: #F5F5F5 Light-Grey Gallery Mat (Product #2) */}
-          <div className="bg-[#F5F5F5] px-8 py-10 lg:px-10 lg:py-8 xl:px-14 xl:py-10 flex flex-col items-center justify-center">
-            <LocalizedClientLink
-              href={getProductHref(p2)}
-              className="group flex flex-col items-center w-full"
-            >
-              <div className="relative w-[74%] lg:w-[66%] max-w-[380px] aspect-[4/5] overflow-hidden bg-white">
-                <Image
-                  src={p2Images[0]}
-                  alt={getCleanTitle(p2, "ILLUSION Evening Gown")}
-                  fill
-                  quality={88}
-                  sizes="(max-width: 1024px) 74vw, 380px"
-                  className="object-cover object-center"
-                />
-                {p2Images[1] && p2Images[1] !== p2Images[0] && (
-                  <Image
-                    src={p2Images[1]}
-                    alt={`${getCleanTitle(p2, "ILLUSION")} — Alternate View`}
-                    fill
-                    quality={88}
-                    sizes="(max-width: 1024px) 74vw, 380px"
-                    className="object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-                  />
-                )}
-              </div>
-
-              <div className="mt-5 text-center max-w-xs mx-auto">
-                <h2
-                  style={{ fontFamily: "var(--font-editorial)" }}
-                  className="text-base sm:text-lg font-medium uppercase tracking-[0.05em] leading-[1.15] text-[#0A0A0A]"
-                >
-                  {getCleanTitle(p2, "THE EVENING EDIT")}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#0A0A0A]/65 line-clamp-2">
-                  {getCleanCaption(
-                    p2,
-                    "Pure architectural lines cut to command attention from every angle."
-                  )}
-                </p>
-                <span className="mt-3 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-[#0A0A0A] underline underline-offset-[5px] group-hover:opacity-65 transition-opacity">
-                  Shop Now
-                </span>
-              </div>
-            </LocalizedClientLink>
-          </div>
+          <CheckerboardGalleryMatHalf
+            href={getProductHref(p2)}
+            primaryImage={p2Images[0]}
+            secondaryImage={p2Images[1]}
+            title={getCleanTitle(p2, "THE EVENING EDIT")}
+            caption={getCleanCaption(
+              p2,
+              "Pure architectural lines cut to command attention from every angle."
+            )}
+          />
         </div>
       </section>
 
       {/* =====================================================================
-          SECTION 3 — DOUBLE BLOCK #2: FLIPPED 50/50 CHECKERBOARD
-          Unified max-w-[1280px] container | #F5F5F5 mat left + Zero-crop aspect-[4/5] right
+          SECTION 3 — DOUBLE BLOCK #2: FLIPPED PROPORTIONAL 8:5 CHECKERBOARD
+          Left: 4:5 #F5F5F5 Gallery Mat | Right: 4:5 Full-Bleed Photo
       ====================================================================== */}
       <section className={INNER_CONTAINER}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch gap-4 lg:gap-0">
-          {/* Left Column: #F5F5F5 Light-Grey Gallery Mat (Product #3) */}
-          <div className="bg-[#F5F5F5] px-8 py-10 lg:px-10 lg:py-8 xl:px-14 xl:py-10 flex flex-col items-center justify-center order-2 lg:order-1">
-            <LocalizedClientLink
-              href={getProductHref(p3)}
-              className="group flex flex-col items-center w-full"
-            >
-              <div className="relative w-[74%] lg:w-[66%] max-w-[380px] aspect-[4/5] overflow-hidden bg-white">
-                <Image
-                  src={p3Images[0]}
-                  alt={getCleanTitle(p3, "ILLUSION Gown")}
-                  fill
-                  quality={88}
-                  sizes="(max-width: 1024px) 74vw, 380px"
-                  className="object-cover object-center"
-                />
-                {p3Images[1] && p3Images[1] !== p3Images[0] && (
-                  <Image
-                    src={p3Images[1]}
-                    alt={`${getCleanTitle(p3, "ILLUSION")} — Alternate View`}
-                    fill
-                    quality={88}
-                    sizes="(max-width: 1024px) 74vw, 380px"
-                    className="object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-                  />
-                )}
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-0">
+          <CheckerboardGalleryMatHalf
+            href={getProductHref(p3)}
+            primaryImage={p3Images[0]}
+            secondaryImage={p3Images[1]}
+            title={getCleanTitle(p3, "MODERN COUTURE")}
+            caption={getCleanCaption(
+              p3,
+              "Refined drapery and couture hand-finishing conceived in our Dubai atelier."
+            )}
+            className="order-2 md:order-1"
+          />
 
-              <div className="mt-5 text-center max-w-xs mx-auto">
-                <h2
-                  style={{ fontFamily: "var(--font-editorial)" }}
-                  className="text-base sm:text-lg font-medium uppercase tracking-[0.05em] leading-[1.15] text-[#0A0A0A]"
-                >
-                  {getCleanTitle(p3, "MODERN COUTURE")}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#0A0A0A]/65 line-clamp-2">
-                  {getCleanCaption(
-                    p3,
-                    "Refined drapery and couture hand-finishing conceived in our Dubai atelier."
-                  )}
-                </p>
-                <span className="mt-3 inline-block text-[11px] uppercase tracking-[0.16em] font-medium text-[#0A0A0A] underline underline-offset-[5px] group-hover:opacity-65 transition-opacity">
-                  Shop Now
-                </span>
-              </div>
-            </LocalizedClientLink>
-          </div>
-
-          {/* Right Column: Zero-Crop aspect-[4/5] Full-Bleed Editorial (Product #4) */}
-          <CheckerboardFullBleedColumn
+          <CheckerboardFullBleedHalf
             href={getProductHref(p4)}
             imageSrc={getSlotImage(products, 4)}
             imageAlt={getCleanTitle(p4, "ILLUSION Made-to-Measure")}
@@ -601,14 +555,13 @@ export default async function Home(props: {
             subtitle={mtmSubtitle}
             ctaLabel="Discover the Gown"
             position={mtmOverlay.position}
-            className="order-1 lg:order-2"
+            className="order-1 md:order-2"
           />
         </div>
       </section>
 
       {/* =====================================================================
           SECTION 4 — NEW ARRIVALS: 4-UP PORTRAIT MERCHANDISING ROW
-          Unified max-w-[1280px] container
       ====================================================================== */}
       <section className={INNER_CONTAINER}>
         <div className="pt-8 pb-6 md:pt-12 md:pb-8">
@@ -644,7 +597,6 @@ export default async function Home(props: {
 
       {/* =====================================================================
           SECTION 5 — TRIPLE MAGAZINE STRIP (3-UP PORTRAIT EDITORIAL)
-          Unified max-w-[1280px] container
       ====================================================================== */}
       <section className={INNER_CONTAINER}>
         <div className="bg-[#F5F5F5] p-6 md:p-10">
@@ -666,7 +618,7 @@ export default async function Home(props: {
                       alt={itemTitle}
                       fill
                       quality={88}
-                      sizes="(max-width: 768px) 100vw, 380px"
+                      sizes="(max-width: 768px) 100vw, 420px"
                       className="object-cover object-center"
                     />
                   </div>
@@ -694,9 +646,8 @@ export default async function Home(props: {
 
       {/* =====================================================================
           SECTION 6 — EDGE-TO-EDGE FULL-BLEED 50/50 SEAMLESS DIPTYCH BANNER
-          100vw breakout (w-full mx-0 px-0) with center seam & 16px white space above/below
       ====================================================================== */}
-      <section className="relative w-full mx-0 px-0 bg-neutral-900 overflow-hidden">
+      <section className="relative w-full mx-0 px-0 max-w-none bg-neutral-900 overflow-hidden">
         <LocalizedClientLink
           href={getProductHref(diptychProduct)}
           className="group block relative w-full"
@@ -764,7 +715,6 @@ export default async function Home(props: {
 
       {/* =====================================================================
           SECTION 7 — BEST SELLERS: 4-UP (OR 8-UP) PORTRAIT GRID
-          Unified max-w-[1280px] container
       ====================================================================== */}
       <section className={INNER_CONTAINER}>
         <div className="pt-8 pb-6 md:pt-12 md:pb-8">
