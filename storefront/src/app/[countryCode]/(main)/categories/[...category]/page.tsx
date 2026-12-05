@@ -20,9 +20,14 @@ type Props = {
     sortBy?: SortOptions
     sort?: SortOptions
     page?: string
+    size?: string
     sizes?: string
-    availability?: string
+    colour?: string
+    color?: string
     price?: string
+    length?: string
+    fabric?: string
+    availability?: string
     capsule?: string
   }>
 }
@@ -93,8 +98,32 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CategoryPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, sort, page, sizes, availability, price, capsule } =
-    searchParams
+  const {
+    sortBy,
+    sort,
+    page,
+    size,
+    sizes,
+    colour,
+    color,
+    price,
+    length,
+    fabric,
+    availability,
+    capsule,
+  } = searchParams
+
+  const filterParams = {
+    size,
+    sizes,
+    colour,
+    color,
+    price,
+    length,
+    fabric,
+    availability,
+    capsule,
+  }
 
   const singleSlug =
     params.category?.length === 1
@@ -112,10 +141,7 @@ export default async function CategoryPage(props: Props) {
           sortBy={sortBy || sort}
           page={page}
           filter={singleSlug === "all-dresses" ? undefined : singleSlug}
-          sizes={sizes}
-          availability={availability}
-          price={price}
-          capsule={capsule}
+          filterParams={filterParams}
           countryCode={params.countryCode}
         />
       )
@@ -128,10 +154,7 @@ export default async function CategoryPage(props: Props) {
       category={productCategory}
       sortBy={sortBy || sort}
       page={page}
-      sizes={sizes}
-      availability={availability}
-      price={price}
-      capsule={capsule}
+      filterParams={filterParams}
       countryCode={params.countryCode}
     />
   )

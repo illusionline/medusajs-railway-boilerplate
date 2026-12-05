@@ -20,9 +20,14 @@ type Params = {
     collection?: string
     category?: string
     q?: string
+    size?: string
     sizes?: string
-    availability?: string
+    colour?: string
+    color?: string
     price?: string
+    length?: string
+    fabric?: string
+    availability?: string
     capsule?: string
   }>
   params: Promise<{
@@ -56,9 +61,14 @@ export default async function StorePage(props: Params) {
     collection,
     category,
     q,
+    size,
     sizes,
-    availability,
+    colour,
+    color,
     price,
+    length,
+    fabric,
+    availability,
     capsule,
   } = searchParams
 
@@ -102,10 +112,17 @@ export default async function StorePage(props: Params) {
       categoryTitle={matchedCategory?.name}
       categoryDescription={matchedCategory?.description}
       searchQuery={q}
-      sizes={sizes}
-      availability={availability}
-      price={price}
-      capsule={capsule}
+      filterParams={{
+        size,
+        sizes,
+        colour,
+        color,
+        price,
+        length,
+        fabric,
+        availability,
+        capsule,
+      }}
       collections={medusaCollections}
       countryCode={params.countryCode}
     />

@@ -5,14 +5,12 @@ import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import {
+  RawFilterSearchParams,
   isMadeToMeasureProduct,
+  matchesAllCatalogFilters,
   matchesNoirKeywords,
-  matchesProductAvailabilityFilter,
-  matchesProductCapsuleFilter,
-  matchesProductPriceFilter,
-  matchesProductSizeFilter,
-  parseCatalogRefinements,
-} from "@modules/store/config/catalog-editorial"
+  parseCatalogFilters,
+} from "@modules/store/config/filters"
 
 const PRODUCT_LIMIT = 12
 
@@ -32,10 +30,7 @@ export default async function PaginatedProducts({
   productsIds,
   filter,
   searchQuery,
-  sizes,
-  availability,
-  price,
-  capsule,
+  filterParams,
   resetHref = "/store",
   countryCode,
 }: {
@@ -46,10 +41,7 @@ export default async function PaginatedProducts({
   productsIds?: string[]
   filter?: string
   searchQuery?: string
-  sizes?: string
-  availability?: string
-  price?: string
-  capsule?: string
+  filterParams?: RawFilterSearchParams
   resetHref?: string
   countryCode: string
 }) {
@@ -111,21 +103,12 @@ export default async function PaginatedProducts({
     }
   }
 
-  // 2. Explicit FILTER + drawer refinements (Size, Availability, Price, Category/Capsule)
-  const refinements = parseCatalogRefinements({
-    sizes,
-    availability,
-    price,
-    capsule,
-  })
+  // 2. Multi-group FILTER + drawer refinements (OR within section, AND across sections)
+  const parsedFilters = parseCatalogFilters(filterParams || {})
 
-  if (refinements.activeFilterCount > 0) {
-    filteredProducts = filteredProducts.filter(
-      (product) =>
-        matchesProductSizeFilter(product, refinements.selectedSizes) &&
-        matchesProductAvailabilityFilter(product, refinements.availability) &&
-        matchesProductPriceFilter(product, refinements.price) &&
-        matchesProductCapsuleFilter(product, refinements.capsule)
+  if (parsedFilters.activeFilterCount > 0) {
+    filteredProducts = filteredProducts.filter((product) =>
+      matchesAllCatalogFilters(product, parsedFilters)
     )
   }
 
@@ -141,7 +124,7 @@ export default async function PaginatedProducts({
           No Matching Silhouettes Found
         </p>
         <p className="text-[12px] text-[#4A4A4A] mb-6 max-w-md mx-auto leading-relaxed">
-          {refinements.activeFilterCount > 0
+          {parsedFilters.activeFilterCount > 0
             ? "No eveningwear pieces match your current filter selection. Clear your active filters or explore the full ILLUSION archive."
             : "Explore the complete ILLUSION eveningwear archive below."}
         </p>
@@ -149,7 +132,7 @@ export default async function PaginatedProducts({
           href={resetHref}
           className="inline-block px-7 py-3 bg-[#000000] text-white text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-neutral-800 transition-colors rounded-none"
         >
-          {refinements.activeFilterCount > 0
+          {parsedFilters.activeFilterCount > 0
             ? "Clear Filters"
             : "View All Dresses"}
         </LocalizedClientLink>

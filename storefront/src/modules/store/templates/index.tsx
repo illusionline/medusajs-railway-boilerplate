@@ -8,6 +8,7 @@ import {
   normalizeSortOption,
   resolveStoreEditorialHeader,
 } from "@modules/store/config/catalog-editorial"
+import { RawFilterSearchParams } from "@modules/store/config/filters"
 
 import PaginatedProducts from "./paginated-products"
 
@@ -22,10 +23,7 @@ const StoreTemplate = ({
   categoryTitle,
   categoryDescription,
   searchQuery,
-  sizes,
-  availability,
-  price,
-  capsule,
+  filterParams,
   collections = [],
   countryCode,
 }: {
@@ -39,10 +37,7 @@ const StoreTemplate = ({
   categoryTitle?: string | null
   categoryDescription?: string | null
   searchQuery?: string
-  sizes?: string
-  availability?: string
-  price?: string
-  capsule?: string
+  filterParams?: RawFilterSearchParams
   collections?: { id: string; handle: string; title: string }[]
   countryCode: string
 }) => {
@@ -98,10 +93,7 @@ const StoreTemplate = ({
             categoryId={categoryId}
             filter={filter}
             searchQuery={searchQuery}
-            sizes={sizes}
-            availability={availability}
-            price={price}
-            capsule={capsule}
+            filterParams={filterParams}
             resetHref={resetHref}
             countryCode={countryCode}
           />

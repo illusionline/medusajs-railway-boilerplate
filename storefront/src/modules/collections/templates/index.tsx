@@ -9,25 +9,20 @@ import {
   normalizeSortOption,
   resolveCollectionEditorialHeader,
 } from "@modules/store/config/catalog-editorial"
+import { RawFilterSearchParams } from "@modules/store/config/filters"
 import PaginatedProducts from "@modules/store/templates/paginated-products"
 
 export default function CollectionTemplate({
   sortBy,
   collection,
   page,
-  sizes,
-  availability,
-  price,
-  capsule,
+  filterParams,
   countryCode,
 }: {
   sortBy?: SortOptions | string
   collection: HttpTypes.StoreCollection
   page?: string
-  sizes?: string
-  availability?: string
-  price?: string
-  capsule?: string
+  filterParams?: RawFilterSearchParams
   countryCode: string
 }) {
   const pageNumber = page ? Math.max(1, parseInt(page, 10) || 1) : 1
@@ -71,10 +66,7 @@ export default function CollectionTemplate({
             sortBy={sort}
             page={pageNumber}
             collectionId={collection.id}
-            sizes={sizes}
-            availability={availability}
-            price={price}
-            capsule={capsule}
+            filterParams={filterParams}
             resetHref={`/collections/${collection.handle}`}
             countryCode={countryCode}
           />

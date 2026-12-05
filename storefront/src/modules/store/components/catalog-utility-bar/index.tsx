@@ -2,16 +2,24 @@
 
 import { clx } from "@medusajs/ui"
 import {
-  AvailabilityFilterValue,
-  CATALOG_AVAILABILITY_OPTIONS,
-  CATALOG_CAPSULE_OPTIONS,
-  CATALOG_PRICE_OPTIONS,
-  CATALOG_SIZE_OPTIONS,
   CATALOG_SORT_OPTIONS,
   CatalogSortOption,
-  PriceFilterValue,
-  parseCatalogRefinements,
 } from "@modules/store/config/catalog-editorial"
+import {
+  FILTER_AVAILABILITY_OPTIONS,
+  FILTER_CAPSULE_OPTIONS,
+  FILTER_COLOUR_OPTIONS,
+  FILTER_FABRIC_OPTIONS,
+  FILTER_LENGTH_OPTIONS,
+  FILTER_PRICE_OPTIONS,
+  FILTER_SIZE_OPTIONS,
+  FilterAvailabilityValue,
+  FilterFabricValue,
+  FilterLengthValue,
+  FilterPriceBandValue,
+  FilterSizeValue,
+  parseCatalogFilters,
+} from "@modules/store/config/filters"
 import { AnimatePresence, motion } from "framer-motion"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import React, { useCallback, useEffect, useRef, useState } from "react"
@@ -22,6 +30,86 @@ type CatalogUtilityBarProps = {
   collections?: { id: string; handle: string; title: string }[]
   showCapsuleSection?: boolean
   "data-testid"?: string
+}
+
+type SectionId =
+  | "size"
+  | "colour"
+  | "price"
+  | "length"
+  | "fabric"
+  | "availability"
+  | "capsule"
+
+function FilterSectionHeader({
+  title,
+  count,
+  isOpen,
+  onToggle,
+}: {
+  title: string
+  count?: number
+  isOpen: boolean
+  onToggle: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={isOpen}
+      className="w-full flex items-center justify-between py-1 text-left focus:outline-none group"
+    >
+      <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#0A0A0A] group-hover:opacity-70 transition-opacity">
+        {title}
+        {typeof count === "number" && count > 0 ? ` (${count})` : ""}
+      </span>
+      <span
+        aria-hidden="true"
+        className="text-[14px] font-light leading-none text-[#0A0A0A] select-none"
+      >
+        {isOpen ? "−" : "+"}
+      </span>
+    </button>
+  )
+}
+
+function CheckboxRow({
+  label,
+  isSelected,
+  onClick,
+}: {
+  label: string
+  isSelected: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex items-center gap-3 text-left py-0.5 focus:outline-none"
+    >
+      <span
+        className={clx(
+          "w-3.5 h-3.5 border flex items-center justify-center transition-colors rounded-none shrink-0",
+          isSelected
+            ? "bg-[#0A0A0A] border-[#0A0A0A]"
+            : "bg-white border-[#CCCCCC] group-hover:border-[#0A0A0A]"
+        )}
+      >
+        {isSelected && <span className="w-1.5 h-1.5 bg-white" />}
+      </span>
+      <span
+        className={clx(
+          "text-[11px] uppercase tracking-[0.12em]",
+          isSelected
+            ? "text-[#0A0A0A] font-medium"
+            : "text-[#4A4A4A] group-hover:text-[#0A0A0A]"
+        )}
+      >
+        {label}
+      </span>
+    </button>
+  )
 }
 
 export default function CatalogUtilityBar({
@@ -37,6 +125,15 @@ export default function CatalogUtilityBar({
   const [mounted, setMounted] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
+  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({
+    size: true,
+    colour: true,
+    price: true,
+    length: true,
+    fabric: true,
+    availability: false,
+    capsule: false,
+  })
 
   const sortMenuRef = useRef<HTMLDivElement>(null)
 
@@ -91,18 +188,32 @@ export default function CatalogUtilityBar({
     }
   }, [filterOpen])
 
-  const {
-    selectedSizes,
-    availability,
-    price,
-    capsule,
-    activeFilterCount,
-  } = parseCatalogRefinements({
+  const toggleSection = (id: SectionId) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const parsedFilters = parseCatalogFilters({
+    size: searchParams.get("size"),
     sizes: searchParams.get("sizes"),
-    availability: searchParams.get("availability"),
+    colour: searchParams.get("colour"),
+    color: searchParams.get("color"),
     price: searchParams.get("price"),
+    length: searchParams.get("length"),
+    fabric: searchParams.get("fabric"),
+    availability: searchParams.get("availability"),
     capsule: searchParams.get("capsule"),
   })
+
+  const {
+    sizes: selectedSizes,
+    colours: selectedColours,
+    prices: selectedPrices,
+    lengths: selectedLengths,
+    fabrics: selectedFabrics,
+    availabilities: selectedAvailabilities,
+    capsules: selectedCapsules,
+    activeFilterCount,
+  } = parsedFilters
 
   const pushUpdatedParams = useCallback(
     (updater: (params: URLSearchParams) => void) => {
@@ -116,6 +227,28 @@ export default function CatalogUtilityBar({
     [pathname, router, searchParams]
   )
 
+  const toggleMultiParam = (
+    paramKey: string,
+    currentValues: string[],
+    value: string,
+    legacyAliasKey?: string
+  ) => {
+    pushUpdatedParams((params) => {
+      if (legacyAliasKey) {
+        params.delete(legacyAliasKey)
+      }
+      const next = currentValues.includes(value)
+        ? currentValues.filter((item) => item !== value)
+        : [...currentValues, value]
+
+      if (next.length > 0) {
+        params.set(paramKey, next.join(","))
+      } else {
+        params.delete(paramKey)
+      }
+    })
+  }
+
   const handleSortSelect = (nextSort: CatalogSortOption) => {
     setSortOpen(false)
     pushUpdatedParams((params) => {
@@ -124,55 +257,16 @@ export default function CatalogUtilityBar({
     })
   }
 
-  const handleToggleSize = (sizeValue: string) => {
-    pushUpdatedParams((params) => {
-      const next = selectedSizes.includes(sizeValue)
-        ? selectedSizes.filter((s) => s !== sizeValue)
-        : [...selectedSizes, sizeValue]
-
-      if (next.length > 0) {
-        params.set("sizes", next.join(","))
-      } else {
-        params.delete("sizes")
-      }
-    })
-  }
-
-  const handleToggleAvailability = (val: AvailabilityFilterValue) => {
-    pushUpdatedParams((params) => {
-      if (availability === val) {
-        params.delete("availability")
-      } else {
-        params.set("availability", val)
-      }
-    })
-  }
-
-  const handleTogglePrice = (val: PriceFilterValue) => {
-    pushUpdatedParams((params) => {
-      if (price === val) {
-        params.delete("price")
-      } else {
-        params.set("price", val)
-      }
-    })
-  }
-
-  const handleToggleCapsule = (val: string) => {
-    pushUpdatedParams((params) => {
-      if (capsule === val) {
-        params.delete("capsule")
-      } else {
-        params.set("capsule", val)
-      }
-    })
-  }
-
   const handleClearAllFilters = () => {
     pushUpdatedParams((params) => {
+      params.delete("size")
       params.delete("sizes")
-      params.delete("availability")
+      params.delete("colour")
+      params.delete("color")
       params.delete("price")
+      params.delete("length")
+      params.delete("fabric")
+      params.delete("availability")
       params.delete("capsule")
     })
   }
@@ -180,20 +274,28 @@ export default function CatalogUtilityBar({
   const sortOptions = Array.isArray(CATALOG_SORT_OPTIONS)
     ? CATALOG_SORT_OPTIONS
     : []
-  const sizeOptions = Array.isArray(CATALOG_SIZE_OPTIONS)
-    ? CATALOG_SIZE_OPTIONS
+  const sizeOptions = Array.isArray(FILTER_SIZE_OPTIONS)
+    ? FILTER_SIZE_OPTIONS
     : []
-  const availabilityOptions = Array.isArray(CATALOG_AVAILABILITY_OPTIONS)
-    ? CATALOG_AVAILABILITY_OPTIONS
+  const colourOptions = Array.isArray(FILTER_COLOUR_OPTIONS)
+    ? FILTER_COLOUR_OPTIONS
     : []
-  const priceOptions = Array.isArray(CATALOG_PRICE_OPTIONS)
-    ? CATALOG_PRICE_OPTIONS
+  const priceOptions = Array.isArray(FILTER_PRICE_OPTIONS)
+    ? FILTER_PRICE_OPTIONS
     : []
-  const baseCapsuleOptions = Array.isArray(CATALOG_CAPSULE_OPTIONS)
-    ? CATALOG_CAPSULE_OPTIONS
+  const lengthOptions = Array.isArray(FILTER_LENGTH_OPTIONS)
+    ? FILTER_LENGTH_OPTIONS
+    : []
+  const fabricOptions = Array.isArray(FILTER_FABRIC_OPTIONS)
+    ? FILTER_FABRIC_OPTIONS
+    : []
+  const availabilityOptions = Array.isArray(FILTER_AVAILABILITY_OPTIONS)
+    ? FILTER_AVAILABILITY_OPTIONS
+    : []
+  const baseCapsuleOptions = Array.isArray(FILTER_CAPSULE_OPTIONS)
+    ? FILTER_CAPSULE_OPTIONS
     : []
 
-  // Merge any live Medusa collections (avoiding duplicate handles)
   const seenCapsules = new Set(baseCapsuleOptions.map((c) => c.value))
   const extraCollectionOptions = (Array.isArray(collections) ? collections : [])
     .filter((c) => c?.handle && !seenCapsules.has(c.handle.toLowerCase()))
@@ -362,157 +464,109 @@ export default function CatalogUtilityBar({
                   </div>
 
                   {/* Scrollable Filter Sections */}
-                  <div className="flex-1 overflow-y-auto px-6 py-6 space-y-7">
-                    {/* 1. Size */}
-                    <section>
-                      <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#0A0A0A] mb-3.5">
-                        Size
-                      </h3>
-                      <div className="grid grid-cols-4 gap-2">
-                        {sizeOptions.map((sz) => {
-                          const isSelected = selectedSizes.includes(sz.value)
-                          return (
-                            <button
-                              key={sz.value}
-                              type="button"
-                              onClick={() => handleToggleSize(sz.value)}
-                              className={clx(
-                                "h-10 border text-[11px] uppercase tracking-[0.12em] transition-colors rounded-none flex items-center justify-center px-2",
-                                sz.fullWidth && "col-span-4 mt-0.5",
-                                isSelected
-                                  ? "bg-[#0A0A0A] text-white border-[#0A0A0A]"
-                                  : "bg-white text-[#111111] border-[#E0E0E0] hover:border-[#0A0A0A]"
-                              )}
-                            >
-                              {sz.label}
-                            </button>
-                          )
-                        })}
-                      </div>
+                  <div className="flex-1 overflow-y-auto px-6 py-5 divide-y divide-[#EAEAEA]">
+                    {/* 1. SIZE (2×4 Grid: 32..46, Zero Made-to-Measure Button) */}
+                    <section className="pb-5">
+                      <FilterSectionHeader
+                        title="Size"
+                        count={selectedSizes.length}
+                        isOpen={openSections.size}
+                        onToggle={() => toggleSection("size")}
+                      />
+                      {openSections.size && (
+                        <div className="mt-3.5 grid grid-cols-4 gap-2">
+                          {sizeOptions.map((sz: FilterSizeValue) => {
+                            const isSelected = selectedSizes.includes(sz)
+                            return (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={() =>
+                                  toggleMultiParam(
+                                    "size",
+                                    selectedSizes,
+                                    sz,
+                                    "sizes"
+                                  )
+                                }
+                                data-testid={`filter-size-${sz}`}
+                                className={clx(
+                                  "h-10 border text-[11px] uppercase tracking-[0.12em] transition-colors rounded-none flex items-center justify-center px-2",
+                                  isSelected
+                                    ? "bg-[#0A0A0A] text-white border-[#0A0A0A]"
+                                    : "bg-white text-[#111111] border-[#E0E0E0] hover:border-[#0A0A0A]"
+                                )}
+                              >
+                                {sz}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
                     </section>
 
-                    {/* 2. Availability */}
-                    <section className="pt-6 border-t border-[#EAEAEA]">
-                      <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#0A0A0A] mb-3.5">
-                        Availability
-                      </h3>
-                      <div className="flex flex-col gap-2.5">
-                        {availabilityOptions.map((opt) => {
-                          const isSelected = availability === opt.value
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() =>
-                                handleToggleAvailability(opt.value)
-                              }
-                              className="group flex items-center gap-3 text-left py-0.5 focus:outline-none"
-                            >
-                              <span
-                                className={clx(
-                                  "w-3.5 h-3.5 border flex items-center justify-center transition-colors rounded-none shrink-0",
-                                  isSelected
-                                    ? "bg-[#0A0A0A] border-[#0A0A0A]"
-                                    : "bg-white border-[#CCCCCC] group-hover:border-[#0A0A0A]"
-                                )}
-                              >
-                                {isSelected && (
-                                  <span className="w-1.5 h-1.5 bg-white" />
-                                )}
-                              </span>
-                              <span
-                                className={clx(
-                                  "text-[11px] uppercase tracking-[0.12em]",
-                                  isSelected
-                                    ? "text-[#0A0A0A] font-medium"
-                                    : "text-[#4A4A4A] group-hover:text-[#0A0A0A]"
-                                )}
-                              >
-                                {opt.label}
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </section>
-
-                    {/* 3. Price (AED) */}
-                    <section className="pt-6 border-t border-[#EAEAEA]">
-                      <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#0A0A0A] mb-3.5">
-                        Price
-                      </h3>
-                      <div className="flex flex-col gap-2.5">
-                        {priceOptions.map((opt) => {
-                          const isSelected = price === opt.value
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => handleTogglePrice(opt.value)}
-                              className="group flex items-center gap-3 text-left py-0.5 focus:outline-none"
-                            >
-                              <span
-                                className={clx(
-                                  "w-3.5 h-3.5 border flex items-center justify-center transition-colors rounded-none shrink-0",
-                                  isSelected
-                                    ? "bg-[#0A0A0A] border-[#0A0A0A]"
-                                    : "bg-white border-[#CCCCCC] group-hover:border-[#0A0A0A]"
-                                )}
-                              >
-                                {isSelected && (
-                                  <span className="w-1.5 h-1.5 bg-white" />
-                                )}
-                              </span>
-                              <span
-                                className={clx(
-                                  "text-[11px] uppercase tracking-[0.12em]",
-                                  isSelected
-                                    ? "text-[#0A0A0A] font-medium"
-                                    : "text-[#4A4A4A] group-hover:text-[#0A0A0A]"
-                                )}
-                              >
-                                {opt.label}
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </section>
-
-                    {/* 4. Category / Collection */}
-                    {showCapsuleSection && allCapsuleOptions.length > 0 && (
-                      <section className="pt-6 border-t border-[#EAEAEA]">
-                        <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#0A0A0A] mb-3.5">
-                          Category / Collection
-                        </h3>
-                        <div className="flex flex-col gap-2.5">
-                          {allCapsuleOptions.map((opt) => {
-                            const isSelected = capsule === opt.value
+                    {/* 2. COLOUR (16 Solid SVG Circular Swatches in 4-Column Grid) */}
+                    <section className="py-5">
+                      <FilterSectionHeader
+                        title="Colour"
+                        count={selectedColours.length}
+                        isOpen={openSections.colour}
+                        onToggle={() => toggleSection("colour")}
+                      />
+                      {openSections.colour && (
+                        <div className="mt-4 grid grid-cols-4 gap-y-4 gap-x-2">
+                          {colourOptions.map((opt) => {
+                            const isSelected = selectedColours.includes(
+                              opt.value
+                            )
                             return (
                               <button
                                 key={opt.value}
                                 type="button"
-                                onClick={() => handleToggleCapsule(opt.value)}
-                                className="group flex items-center gap-3 text-left py-0.5 focus:outline-none"
+                                onClick={() =>
+                                  toggleMultiParam(
+                                    "colour",
+                                    selectedColours,
+                                    opt.value,
+                                    "color"
+                                  )
+                                }
+                                aria-pressed={isSelected}
+                                data-testid={`filter-colour-${opt.value}`}
+                                className="group flex flex-col items-center gap-1.5 focus:outline-none"
                               >
-                                <span
-                                  className={clx(
-                                    "w-3.5 h-3.5 border flex items-center justify-center transition-colors rounded-none shrink-0",
-                                    isSelected
-                                      ? "bg-[#0A0A0A] border-[#0A0A0A]"
-                                      : "bg-white border-[#CCCCCC] group-hover:border-[#0A0A0A]"
-                                  )}
+                                <svg
+                                  width="38"
+                                  height="38"
+                                  viewBox="0 0 40 40"
+                                  aria-hidden="true"
+                                  className="block shrink-0 transition-transform duration-150 group-hover:scale-[1.04]"
                                 >
                                   {isSelected && (
-                                    <span className="w-1.5 h-1.5 bg-white" />
+                                    <circle
+                                      cx="20"
+                                      cy="20"
+                                      r="19"
+                                      fill="none"
+                                      stroke="#0A0A0A"
+                                      strokeWidth="1.2"
+                                    />
                                   )}
-                                </span>
+                                  <circle
+                                    cx="20"
+                                    cy="20"
+                                    r="17"
+                                    fill={opt.hex}
+                                    stroke={
+                                      opt.hasBorder ? "#DCDCDC" : "none"
+                                    }
+                                    strokeWidth={opt.hasBorder ? "1" : undefined}
+                                  />
+                                </svg>
                                 <span
                                   className={clx(
-                                    "text-[11px] uppercase tracking-[0.12em]",
-                                    isSelected
-                                      ? "text-[#0A0A0A] font-medium"
-                                      : "text-[#4A4A4A] group-hover:text-[#0A0A0A]"
+                                    "text-[11px] leading-tight text-center text-[#111111]",
+                                    isSelected ? "font-medium" : "font-normal"
                                   )}
                                 >
                                   {opt.label}
@@ -521,6 +575,158 @@ export default function CatalogUtilityBar({
                             )
                           })}
                         </div>
+                      )}
+                    </section>
+
+                    {/* 3. PRICE (4 Inclusive AED Bands) */}
+                    <section className="py-5">
+                      <FilterSectionHeader
+                        title="Price"
+                        count={selectedPrices.length}
+                        isOpen={openSections.price}
+                        onToggle={() => toggleSection("price")}
+                      />
+                      {openSections.price && (
+                        <div className="mt-3.5 flex flex-col gap-2.5">
+                          {priceOptions.map((opt) => (
+                            <CheckboxRow
+                              key={opt.value}
+                              label={opt.label}
+                              isSelected={selectedPrices.includes(
+                                opt.value as FilterPriceBandValue
+                              )}
+                              onClick={() =>
+                                toggleMultiParam(
+                                  "price",
+                                  selectedPrices,
+                                  opt.value
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    {/* 4. LENGTH (Mini, Midi, Maxi) */}
+                    <section className="py-5">
+                      <FilterSectionHeader
+                        title="Length"
+                        count={selectedLengths.length}
+                        isOpen={openSections.length}
+                        onToggle={() => toggleSection("length")}
+                      />
+                      {openSections.length && (
+                        <div className="mt-3.5 flex flex-col gap-2.5">
+                          {lengthOptions.map((opt) => (
+                            <CheckboxRow
+                              key={opt.value}
+                              label={opt.label}
+                              isSelected={selectedLengths.includes(
+                                opt.value as FilterLengthValue
+                              )}
+                              onClick={() =>
+                                toggleMultiParam(
+                                  "length",
+                                  selectedLengths,
+                                  opt.value
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    {/* 5. FABRIC (Crepe, Satin, Lace, Mesh, Embellished) */}
+                    <section className="py-5">
+                      <FilterSectionHeader
+                        title="Fabric"
+                        count={selectedFabrics.length}
+                        isOpen={openSections.fabric}
+                        onToggle={() => toggleSection("fabric")}
+                      />
+                      {openSections.fabric && (
+                        <div className="mt-3.5 flex flex-col gap-2.5">
+                          {fabricOptions.map((opt) => (
+                            <CheckboxRow
+                              key={opt.value}
+                              label={opt.label}
+                              isSelected={selectedFabrics.includes(
+                                opt.value as FilterFabricValue
+                              )}
+                              onClick={() =>
+                                toggleMultiParam(
+                                  "fabric",
+                                  selectedFabrics,
+                                  opt.value
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    {/* 6. AVAILABILITY (Collapsible) */}
+                    <section className="py-5">
+                      <FilterSectionHeader
+                        title="Availability"
+                        count={selectedAvailabilities.length}
+                        isOpen={openSections.availability}
+                        onToggle={() => toggleSection("availability")}
+                      />
+                      {openSections.availability && (
+                        <div className="mt-3.5 flex flex-col gap-2.5">
+                          {availabilityOptions.map((opt) => (
+                            <CheckboxRow
+                              key={opt.value}
+                              label={opt.label}
+                              isSelected={selectedAvailabilities.includes(
+                                opt.value as FilterAvailabilityValue
+                              )}
+                              onClick={() =>
+                                toggleMultiParam(
+                                  "availability",
+                                  selectedAvailabilities,
+                                  opt.value
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    {/* 7. CATEGORY / COLLECTION (Collapsible) */}
+                    {showCapsuleSection && allCapsuleOptions.length > 0 && (
+                      <section className="pt-5">
+                        <FilterSectionHeader
+                          title="Category / Collection"
+                          count={selectedCapsules.length}
+                          isOpen={openSections.capsule}
+                          onToggle={() => toggleSection("capsule")}
+                        />
+                        {openSections.capsule && (
+                          <div className="mt-3.5 flex flex-col gap-2.5">
+                            {allCapsuleOptions.map((opt) => (
+                              <CheckboxRow
+                                key={opt.value}
+                                label={opt.label}
+                                isSelected={selectedCapsules.includes(
+                                  opt.value
+                                )}
+                                onClick={() =>
+                                  toggleMultiParam(
+                                    "capsule",
+                                    selectedCapsules,
+                                    opt.value
+                                  )
+                                }
+                              />
+                            ))}
+                          </div>
+                        )}
                       </section>
                     )}
                   </div>

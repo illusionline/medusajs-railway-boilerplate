@@ -10,25 +10,20 @@ import {
   normalizeSortOption,
   resolveCategoryEditorialHeader,
 } from "@modules/store/config/catalog-editorial"
+import { RawFilterSearchParams } from "@modules/store/config/filters"
 import PaginatedProducts from "@modules/store/templates/paginated-products"
 
 export default function CategoryTemplate({
   category,
   sortBy,
   page,
-  sizes,
-  availability,
-  price,
-  capsule,
+  filterParams,
   countryCode,
 }: {
   category: HttpTypes.StoreProductCategory
   sortBy?: SortOptions | string
   page?: string
-  sizes?: string
-  availability?: string
-  price?: string
-  capsule?: string
+  filterParams?: RawFilterSearchParams
   countryCode: string
 }) {
   const pageNumber = page ? Math.max(1, parseInt(page, 10) || 1) : 1
@@ -56,7 +51,7 @@ export default function CategoryTemplate({
       {/* 2. Full-Width Hairline Utility Bar (FILTER + & SORT ▾ on Left, No Column Toggle) */}
       <Suspense
         fallback={
-          <div className="w-full border-t border-b border-[#EAEAEA] bg-white h-[46px] px-4 data-sort" />
+          <div className="w-full border-t border-b border-[#EAEAEA] bg-white h-[46px] px-4" />
         }
       >
         <CatalogUtilityBar
@@ -79,10 +74,7 @@ export default function CategoryTemplate({
             sortBy={sort}
             page={pageNumber}
             categoryId={category.id}
-            sizes={sizes}
-            availability={availability}
-            price={price}
-            capsule={capsule}
+            filterParams={filterParams}
             resetHref={`/categories/${category.handle}`}
             countryCode={countryCode}
           />
