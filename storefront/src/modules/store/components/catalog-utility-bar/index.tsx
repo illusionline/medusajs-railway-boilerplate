@@ -6,14 +6,12 @@ import {
   CatalogSortOption,
 } from "@modules/store/config/catalog-editorial"
 import {
-  FILTER_AVAILABILITY_OPTIONS,
   FILTER_CAPSULE_OPTIONS,
   FILTER_COLOUR_OPTIONS,
   FILTER_FABRIC_OPTIONS,
   FILTER_LENGTH_OPTIONS,
   FILTER_PRICE_OPTIONS,
   FILTER_SIZE_OPTIONS,
-  FilterAvailabilityValue,
   FilterFabricValue,
   FilterLengthValue,
   FilterPriceBandValue,
@@ -32,14 +30,16 @@ type CatalogUtilityBarProps = {
   "data-testid"?: string
 }
 
-type SectionId =
-  | "size"
-  | "colour"
-  | "price"
-  | "length"
-  | "fabric"
-  | "availability"
-  | "capsule"
+type SectionId = "size" | "colour" | "price" | "length" | "fabric" | "capsule"
+
+const DEFAULT_OPEN_SECTIONS: Record<SectionId, boolean> = {
+  size: true,
+  colour: true,
+  price: true,
+  length: true,
+  fabric: true,
+  capsule: true,
+}
 
 function FilterSectionHeader({
   title,
@@ -114,7 +114,6 @@ function CheckboxRow({
 
 export default function CatalogUtilityBar({
   sortBy,
-  collections = [],
   showCapsuleSection = true,
   "data-testid": dataTestId,
 }: CatalogUtilityBarProps) {
@@ -125,15 +124,9 @@ export default function CatalogUtilityBar({
   const [mounted, setMounted] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
-  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({
-    size: true,
-    colour: true,
-    price: true,
-    length: true,
-    fabric: true,
-    availability: false,
-    capsule: false,
-  })
+  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>(
+    DEFAULT_OPEN_SECTIONS
+  )
 
   const sortMenuRef = useRef<HTMLDivElement>(null)
 
@@ -200,7 +193,6 @@ export default function CatalogUtilityBar({
     price: searchParams.get("price"),
     length: searchParams.get("length"),
     fabric: searchParams.get("fabric"),
-    availability: searchParams.get("availability"),
     capsule: searchParams.get("capsule"),
   })
 
@@ -210,7 +202,6 @@ export default function CatalogUtilityBar({
     prices: selectedPrices,
     lengths: selectedLengths,
     fabrics: selectedFabrics,
-    availabilities: selectedAvailabilities,
     capsules: selectedCapsules,
     activeFilterCount,
   } = parsedFilters
@@ -266,7 +257,6 @@ export default function CatalogUtilityBar({
       params.delete("price")
       params.delete("length")
       params.delete("fabric")
-      params.delete("availability")
       params.delete("capsule")
     })
   }
@@ -289,21 +279,9 @@ export default function CatalogUtilityBar({
   const fabricOptions = Array.isArray(FILTER_FABRIC_OPTIONS)
     ? FILTER_FABRIC_OPTIONS
     : []
-  const availabilityOptions = Array.isArray(FILTER_AVAILABILITY_OPTIONS)
-    ? FILTER_AVAILABILITY_OPTIONS
-    : []
-  const baseCapsuleOptions = Array.isArray(FILTER_CAPSULE_OPTIONS)
+  const capsuleOptions = Array.isArray(FILTER_CAPSULE_OPTIONS)
     ? FILTER_CAPSULE_OPTIONS
     : []
-
-  const seenCapsules = new Set(baseCapsuleOptions.map((c) => c.value))
-  const extraCollectionOptions = (Array.isArray(collections) ? collections : [])
-    .filter((c) => c?.handle && !seenCapsules.has(c.handle.toLowerCase()))
-    .map((c) => ({
-      value: c.handle.toLowerCase(),
-      label: c.title,
-    }))
-  const allCapsuleOptions = [...baseCapsuleOptions, ...extraCollectionOptions]
 
   return (
     <>
@@ -318,6 +296,7 @@ export default function CatalogUtilityBar({
             type="button"
             onClick={() => {
               setSortOpen(false)
+              setOpenSections(DEFAULT_OPEN_SECTIONS)
               setFilterOpen(true)
             }}
             aria-expanded={filterOpen}
@@ -668,38 +647,8 @@ export default function CatalogUtilityBar({
                       )}
                     </section>
 
-                    {/* 6. AVAILABILITY (Collapsible) */}
-                    <section className="py-5">
-                      <FilterSectionHeader
-                        title="Availability"
-                        count={selectedAvailabilities.length}
-                        isOpen={openSections.availability}
-                        onToggle={() => toggleSection("availability")}
-                      />
-                      {openSections.availability && (
-                        <div className="mt-3.5 flex flex-col gap-2.5">
-                          {availabilityOptions.map((opt) => (
-                            <CheckboxRow
-                              key={opt.value}
-                              label={opt.label}
-                              isSelected={selectedAvailabilities.includes(
-                                opt.value as FilterAvailabilityValue
-                              )}
-                              onClick={() =>
-                                toggleMultiParam(
-                                  "availability",
-                                  selectedAvailabilities,
-                                  opt.value
-                                )
-                              }
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </section>
-
-                    {/* 7. CATEGORY / COLLECTION (Collapsible) */}
-                    {showCapsuleSection && allCapsuleOptions.length > 0 && (
+                    {/* 6. CATEGORY / COLLECTION */}
+                    {showCapsuleSection && capsuleOptions.length > 0 && (
                       <section className="pt-5">
                         <FilterSectionHeader
                           title="Category / Collection"
@@ -709,7 +658,7 @@ export default function CatalogUtilityBar({
                         />
                         {openSections.capsule && (
                           <div className="mt-3.5 flex flex-col gap-2.5">
-                            {allCapsuleOptions.map((opt) => (
+                            {capsuleOptions.map((opt) => (
                               <CheckboxRow
                                 key={opt.value}
                                 label={opt.label}

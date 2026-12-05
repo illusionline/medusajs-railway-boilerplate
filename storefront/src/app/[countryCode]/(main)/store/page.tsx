@@ -27,7 +27,6 @@ type Params = {
     price?: string
     length?: string
     fabric?: string
-    availability?: string
     capsule?: string
   }>
   params: Promise<{
@@ -68,7 +67,6 @@ export default async function StorePage(props: Params) {
     price,
     length,
     fabric,
-    availability,
     capsule,
   } = searchParams
 
@@ -120,7 +118,6 @@ export default async function StorePage(props: Params) {
         price,
         length,
         fabric,
-        availability,
         capsule,
       }}
       collections={medusaCollections}

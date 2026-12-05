@@ -111,18 +111,8 @@ export const FILTER_FABRIC_OPTIONS: {
 ]
 
 /* ============================================================================
-   6. AVAILABILITY & CATEGORY / COLLECTION
+   6. CATEGORY / COLLECTION
 ============================================================================ */
-export type FilterAvailabilityValue = "in_stock" | "made_to_measure"
-
-export const FILTER_AVAILABILITY_OPTIONS: {
-  value: FilterAvailabilityValue
-  label: string
-}[] = [
-  { value: "in_stock", label: "Ready to Order" },
-  { value: "made_to_measure", label: "Made-to-Measure Tailoring" },
-]
-
 export const FILTER_CAPSULE_OPTIONS: {
   value: string
   label: string
@@ -130,7 +120,6 @@ export const FILTER_CAPSULE_OPTIONS: {
   { value: "new-arrivals", label: "New Arrivals" },
   { value: "evening-gowns", label: "Evening Gowns" },
   { value: "noir-edit", label: "Noir Edit" },
-  { value: "made-to-measure", label: "Made-to-Measure" },
 ]
 
 /* ============================================================================
@@ -144,7 +133,6 @@ export type RawFilterSearchParams = {
   price?: string | null
   length?: string | null
   fabric?: string | null
-  availability?: string | null
   capsule?: string | null
 }
 
@@ -154,7 +142,6 @@ export type ParsedCatalogFilters = {
   prices: FilterPriceBandValue[]
   lengths: FilterLengthValue[]
   fabrics: FilterFabricValue[]
-  availabilities: FilterAvailabilityValue[]
   capsules: string[]
   activeFilterCount: number
 }
@@ -176,8 +163,8 @@ const VALID_COLOURS = new Set<string>(FILTER_COLOUR_OPTIONS.map((c) => c.value))
 const VALID_PRICES = new Set<string>(FILTER_PRICE_OPTIONS.map((p) => p.value))
 const VALID_LENGTHS = new Set<string>(FILTER_LENGTH_OPTIONS.map((l) => l.value))
 const VALID_FABRICS = new Set<string>(FILTER_FABRIC_OPTIONS.map((f) => f.value))
-const VALID_AVAILABILITIES = new Set<string>(
-  FILTER_AVAILABILITY_OPTIONS.map((a) => a.value)
+const VALID_CAPSULES = new Set<string>(
+  FILTER_CAPSULE_OPTIONS.map((c) => c.value)
 )
 
 export function parseCatalogFilters(
@@ -201,10 +188,9 @@ export function parseCatalogFilters(
   const fabrics = splitCsvParam(raw.fabric).filter(
     (v): v is FilterFabricValue => VALID_FABRICS.has(v)
   )
-  const availabilities = splitCsvParam(raw.availability).filter(
-    (v): v is FilterAvailabilityValue => VALID_AVAILABILITIES.has(v)
+  const capsules = splitCsvParam(raw.capsule).filter((v) =>
+    VALID_CAPSULES.has(v)
   )
-  const capsules = splitCsvParam(raw.capsule)
 
   const activeFilterCount =
     sizes.length +
@@ -212,7 +198,6 @@ export function parseCatalogFilters(
     prices.length +
     lengths.length +
     fabrics.length +
-    availabilities.length +
     capsules.length
 
   return {
@@ -221,7 +206,6 @@ export function parseCatalogFilters(
     prices,
     lengths,
     fabrics,
-    availabilities,
     capsules,
     activeFilterCount,
   }
@@ -548,30 +532,6 @@ export function matchesFabricSection(
   )
 }
 
-export function matchesAvailabilitySection(
-  product: HttpTypes.StoreProduct,
-  selectedAvailabilities: FilterAvailabilityValue[]
-): boolean {
-  if (selectedAvailabilities.length === 0) return true
-
-  return selectedAvailabilities.some((avail) => {
-    if (avail === "made_to_measure") {
-      return isMadeToMeasureProduct(product)
-    }
-    if (avail === "in_stock") {
-      const variants = product.variants || []
-      if (variants.length === 0) return false
-      return variants.some(
-        (v) =>
-          v.manage_inventory === false ||
-          v.allow_backorder === true ||
-          (typeof v.inventory_quantity === "number" && v.inventory_quantity > 0)
-      )
-    }
-    return false
-  })
-}
-
 export function matchesNoirKeywords(product: HttpTypes.StoreProduct): boolean {
   return COLOUR_SYNONYM_PATTERNS.black.test(
     buildProductColourHaystack(product).fullText
@@ -587,9 +547,6 @@ export function matchesCapsuleSection(
   return selectedCapsules.some((cap) => {
     if (cap === "noir-edit") {
       return matchesNoirKeywords(product)
-    }
-    if (cap === "made-to-measure") {
-      return isMadeToMeasureProduct(product)
     }
     if (cap === "evening-gowns" || cap === "new-arrivals") {
       return true
@@ -621,7 +578,6 @@ export function matchesAllCatalogFilters(
     matchesPriceSection(product, filters.prices) &&
     matchesLengthSection(product, filters.lengths) &&
     matchesFabricSection(product, filters.fabrics) &&
-    matchesAvailabilitySection(product, filters.availabilities) &&
     matchesCapsuleSection(product, filters.capsules)
   )
 }

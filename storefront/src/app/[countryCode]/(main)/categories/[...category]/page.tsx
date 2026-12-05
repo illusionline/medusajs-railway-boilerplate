@@ -27,7 +27,6 @@ type Props = {
     price?: string
     length?: string
     fabric?: string
-    availability?: string
     capsule?: string
   }>
 }
@@ -109,7 +108,6 @@ export default async function CategoryPage(props: Props) {
     price,
     length,
     fabric,
-    availability,
     capsule,
   } = searchParams
 
@@ -121,7 +119,6 @@ export default async function CategoryPage(props: Props) {
     price,
     length,
     fabric,
-    availability,
     capsule,
   }
 
