@@ -9,8 +9,17 @@ import React from "react"
 export default function HeaderCategoryNav() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const activeFilter = searchParams.get("filter")
-  const isStoreRoute = pathname?.endsWith("/store")
+  const activeFilter =
+    searchParams.get("filter") ||
+    searchParams.get("collection") ||
+    searchParams.get("category")
+
+  const isStoreRoute = Boolean(pathname?.endsWith("/store"))
+  const collectionOrCategoryMatch = pathname?.match(
+    /\/(?:collections|categories)\/([^/?#]+)$/
+  )
+  const routeHandle = collectionOrCategoryMatch?.[1]?.toLowerCase() || null
+
   const navItems = Array.isArray(PRIMARY_NAV_LINKS) ? PRIMARY_NAV_LINKS : []
 
   return (
@@ -19,11 +28,10 @@ export default function HeaderCategoryNav() {
       className="hidden lg:flex items-center justify-center gap-x-10 h-[40px] bg-[#000000] border-t border-white/10 border-b border-white/15 px-8"
     >
       {navItems.map((item) => {
-        const isActive =
-          isStoreRoute &&
-          (item.filterKey
-            ? activeFilter === item.filterKey
-            : !activeFilter && !searchParams.get("q"))
+        const isActive = item.filterKey
+          ? (isStoreRoute && activeFilter === item.filterKey) ||
+            routeHandle === item.filterKey
+          : isStoreRoute && !activeFilter && !searchParams.get("q")
 
         return (
           <LocalizedClientLink

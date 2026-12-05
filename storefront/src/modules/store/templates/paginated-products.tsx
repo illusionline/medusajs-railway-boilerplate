@@ -4,6 +4,15 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import {
+  isMadeToMeasureProduct,
+  matchesNoirKeywords,
+  matchesProductAvailabilityFilter,
+  matchesProductCapsuleFilter,
+  matchesProductPriceFilter,
+  matchesProductSizeFilter,
+  parseCatalogRefinements,
+} from "@modules/store/config/catalog-editorial"
 
 const PRODUCT_LIMIT = 12
 
@@ -23,6 +32,11 @@ export default async function PaginatedProducts({
   productsIds,
   filter,
   searchQuery,
+  sizes,
+  availability,
+  price,
+  capsule,
+  resetHref = "/store",
   countryCode,
 }: {
   sortBy?: SortOptions
@@ -32,6 +46,11 @@ export default async function PaginatedProducts({
   productsIds?: string[]
   filter?: string
   searchQuery?: string
+  sizes?: string
+  availability?: string
+  price?: string
+  capsule?: string
+  resetHref?: string
   countryCode: string
 }) {
   const queryParams: PaginatedProductsParams = {
@@ -71,41 +90,43 @@ export default async function PaginatedProducts({
 
   let filteredProducts = allFetchedProducts
 
+  // 1. Primary search or navbar edit curation
   if (searchQuery && searchQuery.trim()) {
     const q = searchQuery.trim().toLowerCase()
     filteredProducts = filteredProducts.filter((p) => {
-      const hay = `${p.title || ""} ${p.subtitle || ""} ${p.description || ""} ${
-        p.handle || ""
-      }`.toLowerCase()
+      const hay = `${p.title || ""} ${p.subtitle || ""} ${
+        p.description || ""
+      } ${p.handle || ""}`.toLowerCase()
       return hay.includes(q)
     })
   } else if (filter === "noir-edit") {
-    const noirMatches = filteredProducts.filter((p) => {
-      const hay = `${p.title || ""} ${p.subtitle || ""} ${p.description || ""} ${
-        p.handle || ""
-      }`.toLowerCase()
-      return (
-        hay.includes("noir") ||
-        hay.includes("black") ||
-        hay.includes("onyx") ||
-        hay.includes("midnight") ||
-        hay.includes("obsidian")
-      )
-    })
+    const noirMatches = filteredProducts.filter(matchesNoirKeywords)
     if (noirMatches.length > 0) {
       filteredProducts = noirMatches
     }
   } else if (filter === "made-to-measure") {
-    const mtmMatches = filteredProducts.filter((p) =>
-      p.variants?.some(
-        (v) =>
-          v.title?.toLowerCase().includes("custom") ||
-          v.options?.some((o) => o.value?.toLowerCase().includes("custom"))
-      )
-    )
+    const mtmMatches = filteredProducts.filter(isMadeToMeasureProduct)
     if (mtmMatches.length > 0) {
       filteredProducts = mtmMatches
     }
+  }
+
+  // 2. Explicit FILTER + drawer refinements (Size, Availability, Price, Category/Capsule)
+  const refinements = parseCatalogRefinements({
+    sizes,
+    availability,
+    price,
+    capsule,
+  })
+
+  if (refinements.activeFilterCount > 0) {
+    filteredProducts = filteredProducts.filter(
+      (product) =>
+        matchesProductSizeFilter(product, refinements.selectedSizes) &&
+        matchesProductAvailabilityFilter(product, refinements.availability) &&
+        matchesProductPriceFilter(product, refinements.price) &&
+        matchesProductCapsuleFilter(product, refinements.capsule)
+    )
   }
 
   const totalCount = filteredProducts.length
@@ -115,18 +136,22 @@ export default async function PaginatedProducts({
 
   if (paginated.length === 0) {
     return (
-      <div className="py-16 px-6 border border-[#E5E5E5] bg-[#F7F7F5] text-center">
-        <p className="font-editorial text-lg uppercase tracking-[0.08em] font-medium text-[#0A0A0A] mb-2">
+      <div className="py-16 px-6 border border-[#EAEAEA] bg-[#FAFAFA] text-center rounded-none">
+        <p className="text-[13px] uppercase tracking-[0.18em] font-medium text-[#0A0A0A] mb-2.5">
           No Matching Silhouettes Found
         </p>
-        <p className="text-xs text-[#0A0A0A]/65 mb-6">
-          Explore the complete ILLUSIONLINE eveningwear archive below.
+        <p className="text-[12px] text-[#4A4A4A] mb-6 max-w-md mx-auto leading-relaxed">
+          {refinements.activeFilterCount > 0
+            ? "No eveningwear pieces match your current filter selection. Clear your active filters or explore the full ILLUSION archive."
+            : "Explore the complete ILLUSION eveningwear archive below."}
         </p>
         <LocalizedClientLink
-          href="/store"
-          className="inline-block px-6 py-3 bg-[#0A0A0A] text-white text-[11px] uppercase tracking-[0.16em] font-medium"
+          href={resetHref}
+          className="inline-block px-7 py-3 bg-[#000000] text-white text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-neutral-800 transition-colors rounded-none"
         >
-          View All Dresses
+          {refinements.activeFilterCount > 0
+            ? "Clear Filters"
+            : "View All Dresses"}
         </LocalizedClientLink>
       </div>
     )
@@ -135,7 +160,7 @@ export default async function PaginatedProducts({
   return (
     <>
       <ul
-        className="grid grid-cols-2 w-full lg:grid-cols-4 gap-3 md:gap-4 gap-y-8 md:gap-y-10"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-8 w-full"
         data-testid="products-list"
       >
         {paginated.map((p) => {

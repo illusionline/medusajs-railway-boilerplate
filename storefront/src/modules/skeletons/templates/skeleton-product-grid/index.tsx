@@ -8,7 +8,7 @@ const SkeletonProductGrid = ({
 }) => {
   return (
     <ul
-      className="grid grid-cols-2 small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8 flex-1"
+      className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-8 w-full"
       data-testid="products-list-loader"
     >
       {repeat(numberOfProducts).map((index) => (

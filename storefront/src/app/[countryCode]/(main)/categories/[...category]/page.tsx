@@ -6,6 +6,11 @@ import { listRegions } from "@lib/data/regions"
 import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import {
+  CURATED_EDITORIAL_HEADERS,
+  resolveCategoryEditorialHeader,
+} from "@modules/store/config/catalog-editorial"
+import StoreTemplate from "@modules/store/templates"
 
 export const dynamic = "force-dynamic"
 
@@ -13,7 +18,12 @@ type Props = {
   params: Promise<{ category: string[]; countryCode: string }>
   searchParams: Promise<{
     sortBy?: SortOptions
+    sort?: SortOptions
     page?: string
+    sizes?: string
+    availability?: string
+    price?: string
+    capsule?: string
   }>
 }
 
@@ -50,43 +60,78 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  try {
-    const productCategory = await getCategoryByHandle(params.category)
+  const singleSlug =
+    params.category?.length === 1
+      ? params.category[0]?.trim().toLowerCase()
+      : null
 
-    const title = productCategory.name
+  const productCategory = await getCategoryByHandle(params.category).catch(
+    () => null
+  )
 
-    const description =
-      productCategory.description ??
-      `${productCategory.name} — ILLUSIONLINE Architectural Eveningwear.`
-
-    return {
-      title,
-      description,
-      alternates: {
-        canonical: `${params.category.join("/")}`,
-      },
+  if (!productCategory) {
+    if (singleSlug && CURATED_EDITORIAL_HEADERS[singleSlug]) {
+      return {
+        title: CURATED_EDITORIAL_HEADERS[singleSlug].title,
+        description: CURATED_EDITORIAL_HEADERS[singleSlug].description,
+      }
     }
-  } catch {
     notFound()
+  }
+
+  const { title, description } = resolveCategoryEditorialHeader(productCategory)
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `${params.category.join("/")}`,
+    },
   }
 }
 
 export default async function CategoryPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, page } = searchParams
+  const { sortBy, sort, page, sizes, availability, price, capsule } =
+    searchParams
 
-  const productCategory = await getCategoryByHandle(params.category)
+  const singleSlug =
+    params.category?.length === 1
+      ? params.category[0]?.trim().toLowerCase()
+      : null
+
+  const productCategory = await getCategoryByHandle(params.category).catch(
+    () => null
+  )
 
   if (!productCategory) {
+    if (singleSlug && CURATED_EDITORIAL_HEADERS[singleSlug]) {
+      return (
+        <StoreTemplate
+          sortBy={sortBy || sort}
+          page={page}
+          filter={singleSlug === "all-dresses" ? undefined : singleSlug}
+          sizes={sizes}
+          availability={availability}
+          price={price}
+          capsule={capsule}
+          countryCode={params.countryCode}
+        />
+      )
+    }
     notFound()
   }
 
   return (
     <CategoryTemplate
       category={productCategory}
-      sortBy={sortBy}
+      sortBy={sortBy || sort}
       page={page}
+      sizes={sizes}
+      availability={availability}
+      price={price}
+      capsule={capsule}
       countryCode={params.countryCode}
     />
   )

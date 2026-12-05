@@ -6,11 +6,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 export function Pagination({
   page,
   totalPages,
-  'data-testid': dataTestid
+  "data-testid": dataTestid,
 }: {
   page: number
   totalPages: number
-  'data-testid'?: string
+  "data-testid"?: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -35,9 +35,13 @@ export function Pagination({
   ) => (
     <button
       key={p}
-      className={clx("txt-xlarge-plus text-ui-fg-muted", {
-        "text-ui-fg-base hover:text-ui-fg-subtle": isCurrent,
-      })}
+      type="button"
+      className={clx(
+        "h-9 min-w-[36px] px-2.5 text-[11px] uppercase tracking-[0.14em] border transition-colors rounded-none",
+        isCurrent
+          ? "border-[#0A0A0A] bg-[#0A0A0A] text-white font-medium"
+          : "border-[#E5E5E5] bg-white text-[#4A4A4A] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+      )}
       disabled={isCurrent}
       onClick={() => handlePageChange(p)}
     >
@@ -49,7 +53,7 @@ export function Pagination({
   const renderEllipsis = (key: string) => (
     <span
       key={key}
-      className="txt-xlarge-plus text-ui-fg-muted items-center cursor-default"
+      className="h-9 px-1 flex items-center text-[11px] tracking-[0.14em] text-[#4A4A4A] cursor-default"
     >
       ...
     </span>
@@ -107,8 +111,10 @@ export function Pagination({
 
   // Render the component
   return (
-    <div className="flex justify-center w-full mt-12">
-      <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
+    <div className="flex justify-center w-full mt-14">
+      <div className="flex gap-2 items-center" data-testid={dataTestid}>
+        {renderPageButtons()}
+      </div>
     </div>
   )
 }

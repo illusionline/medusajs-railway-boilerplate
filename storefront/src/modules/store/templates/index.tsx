@@ -1,115 +1,111 @@
 import { Suspense } from "react"
 
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
-import RefinementList from "@modules/store/components/refinement-list"
+import CatalogHeader from "@modules/store/components/catalog-header"
+import CatalogUtilityBar from "@modules/store/components/catalog-utility-bar"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import {
+  normalizeSortOption,
+  resolveStoreEditorialHeader,
+} from "@modules/store/config/catalog-editorial"
 
 import PaginatedProducts from "./paginated-products"
-
-const FILTER_META: Record<
-  string,
-  { kicker: string; title: string; subtitle: string }
-> = {
-  "new-arrivals": {
-    kicker: "LATEST RELEASE",
-    title: "New Arrivals",
-    subtitle:
-      "Newly unveiled architectural eveningwear crafted in standard sizing and bespoke made-to-measure.",
-  },
-  "evening-gowns": {
-    kicker: "ILLUSIONLINE ATELIER",
-    title: "Evening Gowns",
-    subtitle:
-      "Floor-sweeping sculptural silhouettes engineered with internal corset structure and fluid drape.",
-  },
-  "noir-edit": {
-    kicker: "CURATED CAPSULE",
-    title: "The Noir Edit",
-    subtitle:
-      "Monochrome black and nocturnal eveningwear statements designed for dramatic entrances.",
-  },
-  "made-to-measure": {
-    kicker: "BESPOKE ATELIER",
-    title: "Made-to-Measure",
-    subtitle:
-      "Every gown below can be commissioned to your exact bust, waist, hip, and hollow-to-hem proportions.",
-  },
-}
 
 const StoreTemplate = ({
   sortBy,
   page,
   filter,
+  collectionId,
+  collectionTitle,
+  collectionDescription,
+  categoryId,
+  categoryTitle,
+  categoryDescription,
   searchQuery,
+  sizes,
+  availability,
+  price,
+  capsule,
+  collections = [],
   countryCode,
 }: {
-  sortBy?: SortOptions
+  sortBy?: SortOptions | string
   page?: string
   filter?: string
+  collectionId?: string
+  collectionTitle?: string | null
+  collectionDescription?: string | null
+  categoryId?: string
+  categoryTitle?: string | null
+  categoryDescription?: string | null
   searchQuery?: string
+  sizes?: string
+  availability?: string
+  price?: string
+  capsule?: string
+  collections?: { id: string; handle: string; title: string }[]
   countryCode: string
 }) => {
-  const pageNumber = page ? parseInt(page) : 1
-  const sort = sortBy || "created_at"
-  const activeMeta = filter ? FILTER_META[filter] : undefined
+  const pageNumber = page ? Math.max(1, parseInt(page, 10) || 1) : 1
+  const sort = normalizeSortOption(sortBy)
 
-  const kicker = searchQuery
-    ? "SEARCH RESULTS"
-    : activeMeta?.kicker || "ILLUSIONLINE ARCHIVE"
-  const heading = searchQuery
-    ? `"${searchQuery}"`
-    : activeMeta?.title || "All Dresses"
-  const subtitle = searchQuery
-    ? "Showing matching eveningwear silhouettes from the ILLUSIONLINE catalog."
-    : activeMeta?.subtitle ||
-      "Every gown is available in standard atelier sizing and bespoke made-to-measure tailoring."
+  const { title, description, isMadeToMeasure } = resolveStoreEditorialHeader({
+    filter,
+    collectionTitle,
+    collectionDescription,
+    categoryTitle,
+    categoryDescription,
+    searchQuery,
+  })
+
+  const resetHref = filter
+    ? `/store?filter=${encodeURIComponent(filter)}`
+    : "/store"
 
   return (
     <div
-      className="py-12 md:py-16 max-w-[1440px] mx-auto px-4 md:px-8 bg-white text-[#0A0A0A]"
+      className="w-full bg-[#FFFFFF] text-[#0A0A0A]"
       data-testid="category-container"
     >
-      <div className="mb-10 pb-6 border-b border-[#E5E5E5] flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <span className="block text-[10px] uppercase tracking-[0.2em] text-[#0A0A0A]/50 mb-2">
-            {kicker}
-          </span>
-          <h1
-            className="font-editorial text-2xl sm:text-3xl md:text-4xl font-medium uppercase tracking-[0.06em] text-[#0A0A0A]"
-            data-testid="store-page-title"
-          >
-            {heading}
-          </h1>
-        </div>
-        <div className="flex flex-col items-start md:items-end gap-2">
-          <p className="text-xs text-[#0A0A0A]/65 max-w-sm leading-relaxed md:text-right">
-            {subtitle}
-          </p>
-          {filter === "made-to-measure" && (
-            <LocalizedClientLink
-              href="/client-care#made-to-measure"
-              className="text-[11px] uppercase tracking-[0.14em] text-[#0A0A0A] underline underline-offset-4"
-            >
-              View Measurement Guide
-            </LocalizedClientLink>
-          )}
-        </div>
-      </div>
+      {/* 1. Centered Editorial Page Header */}
+      <CatalogHeader
+        title={title}
+        description={description}
+        isMadeToMeasure={isMadeToMeasure}
+        titleTestId="store-page-title"
+      />
 
-      <div className="flex flex-col small:flex-row small:items-start gap-x-10">
-        <RefinementList sortBy={sort} />
-        <div className="w-full">
-          <Suspense fallback={<SkeletonProductGrid />}>
-            <PaginatedProducts
-              sortBy={sort}
-              page={pageNumber}
-              filter={filter}
-              searchQuery={searchQuery}
-              countryCode={countryCode}
-            />
-          </Suspense>
-        </div>
+      {/* 2. Full-Width Hairline Utility Bar (FILTER + & SORT ▾ on Left, No Column Toggle) */}
+      <Suspense
+        fallback={
+          <div className="w-full border-t border-b border-[#EAEAEA] bg-white h-[46px] px-4" />
+        }
+      >
+        <CatalogUtilityBar
+          sortBy={sort}
+          collections={collections}
+          showCapsuleSection
+        />
+      </Suspense>
+
+      {/* 3. Locked 4-Column Babyboo Margin & Gutter Grid */}
+      <div className="w-full max-w-none px-4 pt-6 pb-16 bg-white">
+        <Suspense fallback={<SkeletonProductGrid />}>
+          <PaginatedProducts
+            sortBy={sort}
+            page={pageNumber}
+            collectionId={collectionId}
+            categoryId={categoryId}
+            filter={filter}
+            searchQuery={searchQuery}
+            sizes={sizes}
+            availability={availability}
+            price={price}
+            capsule={capsule}
+            resetHref={resetHref}
+            countryCode={countryCode}
+          />
+        </Suspense>
       </div>
     </div>
   )

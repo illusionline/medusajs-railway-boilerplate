@@ -6,6 +6,11 @@ import { listRegions } from "@lib/data/regions"
 import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import {
+  CURATED_EDITORIAL_HEADERS,
+  resolveCollectionEditorialHeader,
+} from "@modules/store/config/catalog-editorial"
+import StoreTemplate from "@modules/store/templates"
 
 export const dynamic = "force-dynamic"
 
@@ -14,6 +19,11 @@ type Props = {
   searchParams: Promise<{
     page?: string
     sortBy?: SortOptions
+    sort?: SortOptions
+    sizes?: string
+    availability?: string
+    price?: string
+    capsule?: string
   }>
 }
 
@@ -58,28 +68,55 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  const collection = await getCollectionByHandle(params.handle)
+  const handleKey = params.handle?.trim().toLowerCase()
+  const collection = await getCollectionByHandle(params.handle).catch(
+    () => null
+  )
 
   if (!collection) {
+    if (handleKey && CURATED_EDITORIAL_HEADERS[handleKey]) {
+      return {
+        title: CURATED_EDITORIAL_HEADERS[handleKey].title,
+        description: CURATED_EDITORIAL_HEADERS[handleKey].description,
+      }
+    }
     notFound()
   }
 
+  const { title, description } = resolveCollectionEditorialHeader(collection)
+
   return {
-    title: collection.title,
-    description: `${collection.title} — ILLUSIONLINE Architectural Eveningwear`,
+    title,
+    description,
   }
 }
 
 export default async function CollectionPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, page } = searchParams
+  const { sortBy, sort, page, sizes, availability, price, capsule } =
+    searchParams
 
-  const collection = await getCollectionByHandle(params.handle).then(
-    (collection: StoreCollection) => collection
+  const handleKey = params.handle?.trim().toLowerCase()
+  const collection = await getCollectionByHandle(params.handle).catch(
+    () => null
   )
 
   if (!collection) {
+    if (handleKey && CURATED_EDITORIAL_HEADERS[handleKey]) {
+      return (
+        <StoreTemplate
+          sortBy={sortBy || sort}
+          page={page}
+          filter={handleKey === "all-dresses" ? undefined : handleKey}
+          sizes={sizes}
+          availability={availability}
+          price={price}
+          capsule={capsule}
+          countryCode={params.countryCode}
+        />
+      )
+    }
     notFound()
   }
 
@@ -87,7 +124,11 @@ export default async function CollectionPage(props: Props) {
     <CollectionTemplate
       collection={collection}
       page={page}
-      sortBy={sortBy}
+      sortBy={sortBy || sort}
+      sizes={sizes}
+      availability={availability}
+      price={price}
+      capsule={capsule}
       countryCode={params.countryCode}
     />
   )
