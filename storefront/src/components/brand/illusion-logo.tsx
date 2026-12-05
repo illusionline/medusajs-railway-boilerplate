@@ -15,7 +15,7 @@ export type IllusionLogoProps = {
  * Official ILLUSION House Brand Mark
  * - Real Jost ExtraLight (`fontWeight: 200`, `var(--font-jost)`) for `ILLUSI` and `N`
  *   so every glyph shares an exact cap-line and baseline with zero stroke/miter distortion.
- * - Crisp, halo-free SVG fat `'O'` ring (`strokeWidth="12"`, `r="16.3"` on `64×64` viewBox,
+ * - Crisp, halo-free SVG fat `'O'` ring (`strokeWidth="14"`, `r="19"` on `64×64` viewBox,
  *   zero `<filter>` / blur elements) balanced symmetrically between `I` and `N`.
  */
 export const IllusionLogo: React.FC<IllusionLogoProps> = ({
@@ -77,9 +77,9 @@ export const IllusionLogo: React.FC<IllusionLogoProps> = ({
         <circle
           cx="32"
           cy="32"
-          r="16.3"
+          r="19"
           stroke="#FFFFFF"
-          strokeWidth="12"
+          strokeWidth="14"
           fill="none"
         />
       </svg>
@@ -90,6 +90,9 @@ export const IllusionLogo: React.FC<IllusionLogoProps> = ({
         style={{
           ...textStyle,
           letterSpacing: "0em",
+          display: "inline-block",
+          transform: "scaleX(0.85)",
+          transformOrigin: "left center",
         }}
         className="uppercase"
       >
