@@ -41,7 +41,7 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
   return (
     <div className="text-xs text-[#0A0A0A]/75 py-5 space-y-4 leading-relaxed">
       <p>
-        Hand-finished in the ILLUSIONLINE atelier with architectural seam
+        Hand-finished in the ILLUSION atelier with architectural seam
         construction and luxury eveningwear lining.
       </p>
       <div className="grid grid-cols-2 gap-4 pt-1">
@@ -60,7 +60,7 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
           <p className="text-[#0A0A0A]">
             {product.origin_country
               ? product.origin_country.toUpperCase()
-              : "ILLUSIONLINE Atelier"}
+              : "ILLUSION Atelier"}
           </p>
         </div>
       </div>
