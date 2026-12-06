@@ -50,19 +50,8 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
                 href="/store"
                 className="hover:text-[#0A0A0A] transition-colors"
               >
-                All Dresses
+                ILLUSION
               </LocalizedClientLink>
-              {product.collection && (
-                <>
-                  <span className="text-[#0A0A0A]/30">/</span>
-                  <LocalizedClientLink
-                    href={`/collections/${product.collection.handle}`}
-                    className="hover:text-[#0A0A0A] transition-colors"
-                  >
-                    {product.collection.title}
-                  </LocalizedClientLink>
-                </>
-              )}
             </div>
 
             <h1
@@ -74,7 +63,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
             </h1>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-[12px]">
             <ProductActions product={product} region={region} />
           </div>
 

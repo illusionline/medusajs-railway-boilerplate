@@ -454,12 +454,12 @@ export default function ProductActions({
         {/* Interactive Sizing Mode Toggle: Standard Size vs Made-to-Measure */}
         <div className="flex flex-col gap-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-[0.14em] font-medium text-[#0A0A0A]">
+            <span className="text-[10px] uppercase tracking-[0.14em] font-medium text-[#0A0A0A]">
               Tailoring &amp; Fit
             </span>
             <LocalizedClientLink
               href="/client-care#made-to-measure"
-              className="text-[11px] uppercase tracking-[0.12em] text-[#0A0A0A]/65 hover:text-[#0A0A0A] underline underline-offset-4 transition-colors"
+              className="text-[10px] uppercase tracking-[0.12em] text-[#0A0A0A]/65 hover:text-[#0A0A0A] underline underline-offset-4 transition-colors"
             >
               Measurement Guide
             </LocalizedClientLink>

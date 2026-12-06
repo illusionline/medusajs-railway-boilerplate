@@ -33,18 +33,18 @@ export default function ProductPrice({
   })
 
   return (
-    <div className="flex flex-col gap-y-1 text-[#0A0A0A]">
+    <div className="flex flex-col gap-y-1 text-[#4A4A4A]">
       <div className="flex items-baseline gap-x-3 flex-wrap">
         <span
           className={clx(
-            "text-lg small:text-xl tracking-[0.06em] font-normal",
+            "text-[18px] leading-[1.3] tracking-[0.06em] text-[#4A4A4A] font-normal",
             {
               "font-medium": selectedPrice.price_type === "sale",
             }
           )}
         >
           {!variant && (product.variants?.length ?? 0) > 1 && (
-            <span className="text-xs uppercase tracking-[0.18em] text-[#0A0A0A]/55 mr-2">
+            <span className="text-xs uppercase tracking-[0.18em] text-[#4A4A4A]/70 mr-2">
               From
             </span>
           )}
@@ -58,13 +58,13 @@ export default function ProductPrice({
         {selectedPrice.price_type === "sale" && (
           <>
             <span
-              className="line-through text-sm text-[#0A0A0A]/45"
+              className="line-through text-[18px] leading-[1.3] text-[#4A4A4A]/60"
               data-testid="original-product-price"
               data-value={selectedPrice.original_price_number}
             >
               {formattedOriginal}
             </span>
-            <span className="text-[11px] uppercase tracking-[0.16em] px-2 py-0.5 border border-[#0A0A0A]/20 text-[#0A0A0A]">
+            <span className="text-[11px] uppercase tracking-[0.16em] px-2 py-0.5 border border-[#4A4A4A]/25 text-[#4A4A4A]">
               -{selectedPrice.percentage_diff}%
             </span>
           </>
