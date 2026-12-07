@@ -79,12 +79,11 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
 
                 <motion.aside
                   data-testid="nav-menu-popup"
-                  data-lenis-prevent
                   initial={{ x: "-100%" }}
                   animate={{ x: 0 }}
                   exit={{ x: "-100%" }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative z-10 w-full max-w-[380px] h-full bg-[#000000] text-white border-r border-white/15 flex flex-col justify-between p-7 overflow-y-auto"
+                  className="relative z-10 w-full max-w-[380px] h-full bg-[#000000] text-white border-r border-white/15 flex flex-col justify-between p-7 overflow-y-auto overscroll-contain"
                 >
                   <div className="flex items-center justify-between border-b border-white/15 pb-5">
                     <LocalizedClientLink

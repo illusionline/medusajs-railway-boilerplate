@@ -100,7 +100,6 @@ const ImageGallery = ({
   return (
     <div
       ref={scrollContainerRef}
-      {...(validImages.length > 1 ? { "data-lenis-prevent-wheel": true } : {})}
       data-testid="product-image-scroll-container"
       className="w-full lg:h-[calc(100vh-140px)] lg:overflow-y-auto overscroll-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
     >

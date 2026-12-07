@@ -2,7 +2,6 @@ import { DisplayCurrencyProvider } from "@lib/context/display-currency-context"
 import { getBaseURL } from "@lib/util/env"
 import { getDisplayCurrencySnapshot } from "@lib/util/fx-display"
 import EditorialFontController from "@modules/common/components/editorial-font-controller"
-import SmoothScrollProvider from "@modules/common/components/smooth-scroll-provider"
 import { Metadata } from "next"
 import { Cormorant_Garamond, Inter, Jost } from "next/font/google"
 import { Suspense } from "react"
@@ -81,11 +80,9 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           initialCurrency={displayCurrency}
           rates={rates}
         >
-          <SmoothScrollProvider>
-            <main className="relative min-h-screen bg-white">
-              {props.children}
-            </main>
-          </SmoothScrollProvider>
+          <main className="relative min-h-screen bg-white">
+            {props.children}
+          </main>
         </DisplayCurrencyProvider>
       </body>
     </html>

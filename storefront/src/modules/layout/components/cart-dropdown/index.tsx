@@ -151,10 +151,7 @@ const CartDropdown = ({
                   {/* Drawer Body */}
                   {cartState && cartState.items?.length ? (
                     <>
-                      <div
-                        data-lenis-prevent
-                        className="flex-1 overflow-y-auto px-6 py-6 divide-y divide-[#0A0A0A]/10 no-scrollbar"
-                      >
+                      <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-6 divide-y divide-[#0A0A0A]/10 no-scrollbar">
                         {cartState.items
                           .sort((a, b) => {
                             return (a.created_at ?? "") > (b.created_at ?? "")

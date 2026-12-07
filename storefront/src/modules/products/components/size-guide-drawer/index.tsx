@@ -273,7 +273,7 @@ export default function SizeGuideDrawerTrigger({
         createPortal(
           <AnimatePresence>
             {open && (
-              <div className="fixed inset-0 z-[140]" data-lenis-prevent>
+              <div className="fixed inset-0 z-[140]">
                 {/* Dimmed Page Backdrop */}
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -291,7 +291,6 @@ export default function SizeGuideDrawerTrigger({
                   aria-modal="true"
                   aria-labelledby="size-guide-drawer-title"
                   data-testid="size-guide-drawer"
-                  data-lenis-prevent
                   initial={{ x: "100%" }}
                   animate={{ x: 0 }}
                   exit={{ x: "100%" }}

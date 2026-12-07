@@ -19,6 +19,11 @@
     border-radius: 0px !important;
   }
 
+  html,
+  body {
+    scroll-behavior: auto !important;
+  }
+
   html {
     background-color: #ffffff;
     color: #0a0a0a;
@@ -35,23 +40,6 @@
   ::selection {
     background-color: #0a0a0a;
     color: #ffffff;
-  }
-
-  html.lenis,
-  html.lenis body {
-    height: auto;
-  }
-
-  .lenis.lenis-smooth {
-    scroll-behavior: auto !important;
-  }
-
-  .lenis.lenis-smooth [data-lenis-prevent] {
-    overscroll-behavior: contain;
-  }
-
-  .lenis.lenis-stopped {
-    overflow: hidden;
   }
 }
 

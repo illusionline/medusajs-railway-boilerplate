@@ -387,10 +387,7 @@ export default function CatalogUtilityBar({
         createPortal(
           <AnimatePresence>
             {filterOpen && (
-              <div
-                className="fixed inset-0 z-[120] flex justify-start"
-                data-lenis-prevent
-              >
+              <div className="fixed inset-0 z-[120] flex justify-start">
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -443,7 +440,7 @@ export default function CatalogUtilityBar({
                   </div>
 
                   {/* Scrollable Filter Sections */}
-                  <div className="flex-1 overflow-y-auto px-6 py-5 divide-y divide-[#EAEAEA]">
+                  <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 divide-y divide-[#EAEAEA]">
                     {/* 1. SIZE (2×4 Grid: 32..46, Zero Made-to-Measure Button) */}
                     <section className="pb-5">
                       <FilterSectionHeader

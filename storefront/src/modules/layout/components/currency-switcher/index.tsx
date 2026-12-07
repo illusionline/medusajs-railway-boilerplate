@@ -298,10 +298,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
         createPortal(
           <AnimatePresence>
             {open && (
-              <div
-                className="fixed inset-0 z-[140] flex items-center justify-center p-4"
-                data-lenis-prevent
-              >
+              <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
                 {/* Translucent Light Editorial Veil Backdrop */}
                 <motion.div
                   initial={{ opacity: 0 }}
