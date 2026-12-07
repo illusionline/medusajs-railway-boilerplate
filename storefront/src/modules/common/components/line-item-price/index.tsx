@@ -17,14 +17,14 @@ const LineItemPrice = ({
   style = "default",
   forceAED = false,
 }: LineItemPriceProps) => {
-  const { displayCurrency, formatPrice, formatAED } = useDisplayCurrency()
+  const { formatPrice, formatAED } = useDisplayCurrency()
   const { total, original_total } = item
   const originalPrice = original_total ?? 0
   const currentPrice = total ?? 0
   const hasReducedPrice = currentPrice < originalPrice
 
   const formatAmt = (amt: number) =>
-    forceAED ? formatAED(amt) : formatPrice(amt, { approxPrefix: true })
+    forceAED ? formatAED(amt) : formatPrice(amt)
 
   return (
     <div className="flex flex-col gap-x-2 text-[#0A0A0A]/80 items-end">
@@ -57,11 +57,6 @@ const LineItemPrice = ({
         >
           {formatAmt(currentPrice)}
         </span>
-        {!forceAED && displayCurrency !== "AED" && (
-          <span className="block text-[10px] tracking-[0.06em] text-[#0A0A0A]/45">
-            {formatAED(currentPrice)}
-          </span>
-        )}
       </div>
     </div>
   )

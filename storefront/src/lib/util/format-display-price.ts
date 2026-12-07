@@ -126,7 +126,6 @@ export function convertAmountFromAED(
 }
 
 export type FormatDisplayPriceOptions = {
-  approxPrefix?: boolean
   applyLuxuryRounding?: boolean
   useTomanLabel?: boolean
 }
@@ -150,9 +149,6 @@ export function formatDisplayPrice(
     applyLuxuryRounding: options?.applyLuxuryRounding,
   })
 
-  const prefix =
-    options?.approxPrefix && code !== "AED" && safeAmount !== 0 ? "≈ " : ""
-
   // CRITICAL: IRT is NOT an ISO-4217 code — format strictly as integer + " IRT" / " Toman"
   if (code === "IRT") {
     try {
@@ -160,29 +156,27 @@ export function formatDisplayPrice(
         maximumFractionDigits: 0,
       }).format(Math.round(converted))
       const suffix = options?.useTomanLabel ? " Toman" : " IRT"
-      return `${prefix}${formattedInt}${suffix}`
+      return `${formattedInt}${suffix}`
     } catch {
       const suffix = options?.useTomanLabel ? " Toman" : " IRT"
-      return `${prefix}${Math.round(converted)}${suffix}`
+      return `${Math.round(converted)}${suffix}`
     }
   }
 
   const isWhole = Math.abs(converted - Math.round(converted)) < 0.005
 
   try {
-    const formatted = new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: code,
       minimumFractionDigits: isWhole ? 0 : 2,
       maximumFractionDigits: isWhole ? 0 : 2,
     }).format(converted)
-
-    return `${prefix}${formatted}`
   } catch {
     const fallbackNum = isWhole
       ? Math.round(converted).toLocaleString("en-US")
       : converted.toFixed(2)
-    return `${prefix}${code} ${fallbackNum}`
+    return `${code} ${fallbackNum}`
   }
 }
 

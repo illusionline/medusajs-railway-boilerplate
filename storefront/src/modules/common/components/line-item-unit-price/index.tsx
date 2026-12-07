@@ -28,7 +28,7 @@ const LineItemUnitPrice = ({
       : 0
 
   const formatAmt = (amt: number) =>
-    forceAED ? formatAED(amt) : formatPrice(amt, { approxPrefix: true })
+    forceAED ? formatAED(amt) : formatPrice(amt)
 
   return (
     <div className="flex flex-col text-[#0A0A0A]/65 justify-center h-full">

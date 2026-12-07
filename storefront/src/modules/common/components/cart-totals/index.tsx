@@ -13,9 +13,13 @@ type CartTotalsProps = {
     shipping_subtotal?: number | null
     discount_subtotal?: number | null
   }
+  showAedSettlement?: boolean
 }
 
-const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
+const CartTotals: React.FC<CartTotalsProps> = ({
+  totals,
+  showAedSettlement = false,
+}) => {
   const { displayCurrency, formatPrice, formatAED } = useDisplayCurrency()
   const {
     total,
@@ -37,15 +41,13 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
         <div className="flex items-center justify-between">
           <span>Subtotal (excl. shipping &amp; taxes)</span>
           <span data-testid="cart-subtotal" data-value={safeSubtotal}>
-            {formatPrice(safeSubtotal, { approxPrefix: true })}
+            {formatPrice(safeSubtotal)}
           </span>
         </div>
         <div className="flex items-center justify-between">
           <span>DHL Express Shipping</span>
           <span data-testid="cart-shipping" data-value={safeShipping}>
-            {safeShipping === 0
-              ? formatPrice(0)
-              : formatPrice(safeShipping, { approxPrefix: true })}
+            {safeShipping === 0 ? formatPrice(0) : formatPrice(safeShipping)}
           </span>
         </div>
         {!!safeDiscount && (
@@ -56,42 +58,38 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
               data-testid="cart-discount"
               data-value={safeDiscount}
             >
-              - {formatPrice(safeDiscount, { approxPrefix: true })}
+              - {formatPrice(safeDiscount)}
             </span>
           </div>
         )}
         <div className="flex justify-between">
           <span className="flex gap-x-1 items-center">Taxes</span>
           <span data-testid="cart-taxes" data-value={safeTax}>
-            {safeTax === 0
-              ? formatPrice(0)
-              : formatPrice(safeTax, { approxPrefix: true })}
+            {safeTax === 0 ? formatPrice(0) : formatPrice(safeTax)}
           </span>
         </div>
       </div>
 
       <div className="h-px w-full bg-[#0A0A0A]/10 my-4" />
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex items-baseline justify-between text-[#0A0A0A]">
           <span className="text-xs uppercase tracking-[0.2em]">
-            {displayCurrency === "AED"
-              ? "Total (AED)"
-              : `Estimated Total (${displayCurrency})`}
+            Total ({displayCurrency})
           </span>
           <span
             className="font-display text-2xl text-[#0A0A0A]"
             data-testid="cart-total"
             data-value={safeTotal}
           >
-            {formatPrice(safeTotal, { approxPrefix: true })}
+            {formatPrice(safeTotal)}
           </span>
         </div>
 
-        {displayCurrency !== "AED" && (
-          <div className="flex items-center justify-between px-3 py-2 bg-[#F2EFE9] border border-[#0A0A0A]/15 text-xs text-[#0A0A0A]">
-            <span className="uppercase tracking-[0.16em] text-[10px] text-[#0A0A0A]/75">
-              Exact AED Settlement
+        {showAedSettlement && displayCurrency !== "AED" && (
+          <div className="flex items-center justify-between px-3 py-2.5 bg-[#F2EFE9] border border-[#0A0A0A]/15 text-xs text-[#0A0A0A]">
+            <span className="uppercase tracking-[0.14em] text-[10px] text-[#0A0A0A]/75">
+              Final charge processed in AED
             </span>
             <span
               className="font-medium tracking-[0.06em]"

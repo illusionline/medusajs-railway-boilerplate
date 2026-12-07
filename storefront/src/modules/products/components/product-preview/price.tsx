@@ -11,12 +11,8 @@ export default function PreviewPrice({ price }: { price: VariantPrice }) {
     return null
   }
 
-  const calculatedDisplay = formatPrice(price.calculated_price_number, {
-    approxPrefix: true,
-  })
-  const originalDisplay = formatPrice(price.original_price_number, {
-    approxPrefix: true,
-  })
+  const calculatedDisplay = formatPrice(price.calculated_price_number)
+  const originalDisplay = formatPrice(price.original_price_number)
 
   return (
     <>

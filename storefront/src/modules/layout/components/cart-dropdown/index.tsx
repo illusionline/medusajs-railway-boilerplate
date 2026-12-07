@@ -30,7 +30,7 @@ const CartDropdown = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const { displayCurrency, formatPrice, formatAED } = useDisplayCurrency()
+  const { formatPrice } = useDisplayCurrency()
 
   const totalItems =
     cartState?.items?.reduce((acc, item) => {
@@ -235,41 +235,26 @@ const CartDropdown = ({
                           ))}
                       </div>
 
-                      {/* Drawer Footer: Dual Display Currency + Exact AED Settlement */}
+                      {/* Drawer Footer */}
                       <div className="p-6 border-t border-[#E5E5E5] bg-white space-y-4">
-                        <div className="space-y-1.5">
-                          <div className="flex items-baseline justify-between">
-                            <span className="text-[11px] uppercase tracking-[0.16em] text-[#0A0A0A]/70">
-                              Subtotal{" "}
-                              <span className="normal-case tracking-normal text-[#0A0A0A]/45">
-                                (excl. duties)
-                              </span>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-[11px] uppercase tracking-[0.16em] text-[#0A0A0A]/70">
+                            Subtotal{" "}
+                            <span className="normal-case tracking-normal text-[#0A0A0A]/45">
+                              (excl. duties)
                             </span>
-                            <span
-                              className="font-editorial text-lg font-medium text-[#0A0A0A]"
-                              data-testid="cart-subtotal"
-                              data-value={subtotal}
-                            >
-                              {formatPrice(subtotal, { approxPrefix: true })}
-                            </span>
-                          </div>
-
-                          {displayCurrency !== "AED" && (
-                            <div className="flex items-center justify-between text-[11px] text-[#0A0A0A]/65 border-t border-[#E5E5E5] pt-2">
-                              <span className="uppercase tracking-[0.14em]">
-                                Exact AED Settlement
-                              </span>
-                              <span className="font-medium text-[#0A0A0A]">
-                                {formatAED(subtotal)}
-                              </span>
-                            </div>
-                          )}
+                          </span>
+                          <span
+                            className="font-editorial text-lg font-medium text-[#0A0A0A]"
+                            data-testid="cart-subtotal"
+                            data-value={subtotal}
+                          >
+                            {formatPrice(subtotal)}
+                          </span>
                         </div>
 
                         <p className="text-[11px] text-[#0A0A0A]/55 leading-relaxed">
-                          {displayCurrency !== "AED"
-                            ? `Displayed ${displayCurrency} values are approximate. Orders settle strictly in AED.`
-                            : "Complimentary UAE Courier · Worldwide DHL Express (AED 99)."}
+                          Complimentary UAE Courier · Worldwide DHL Express (AED 99).
                         </p>
 
                         <div className="grid grid-cols-1 gap-2.5 pt-1">

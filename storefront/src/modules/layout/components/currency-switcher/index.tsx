@@ -593,19 +593,13 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
                     </div>
                   </div>
 
-                  {/* Dynamic Shipping & Settlement Note */}
+                  {/* Dynamic Shipping Note */}
                   <div className="my-4 text-center">
                     <p className="text-[11px] font-bold text-[#111111] leading-snug">
                       {draftShipTo === "AE"
                         ? "COMPLIMENTARY Courier Delivery across the United Arab Emirates"
                         : "Express Worldwide Shipping via DHL Express (AED 99 Flat Rate)"}
                     </p>
-                    {draftCurrency !== "AED" && (
-                      <p className="mt-1.5 text-[10.5px] text-[#666666] leading-snug">
-                        Prices displayed in {draftCurrency} as an estimate; all
-                        orders settle in AED.
-                      </p>
-                    )}
                   </div>
 
                   {/* Payment Method Vector Badges */}
