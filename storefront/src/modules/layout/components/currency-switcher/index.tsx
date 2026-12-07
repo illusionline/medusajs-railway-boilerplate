@@ -476,18 +476,18 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
           <AnimatePresence>
             {open && (
               <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
-                {/* Translucent Light Editorial Veil Backdrop */}
+                {/* Rich Zero-Blur Black Overlay Backdrop */}
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed inset-0 bg-white/75 backdrop-blur-[2px]"
+                  className="fixed inset-0 bg-black/75"
                   onClick={handleDismissModal}
                   data-testid="preferences-modal-backdrop"
                 />
 
-                {/* Centered Sharp-Cornered FWRD Preferences Modal */}
+                {/* Centered Sharp-Cornered FWRD/REVOLVE Preferences Modal */}
                 <motion.div
                   role="dialog"
                   aria-modal="true"
@@ -496,13 +496,13 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative z-10 w-[92vw] max-w-[460px] bg-[#FFFFFF] text-[#111111] p-8 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.14)] border border-black/10 rounded-none"
+                  className="relative z-10 w-[92vw] max-w-[460px] bg-[#FFFFFF] text-[#111111] p-8 md:p-10 border-0 shadow-[0_24px_64px_rgba(0,0,0,0.45)] rounded-none"
                 >
                   {/* Outer Top-Right CLOSE ✕ Button */}
                   <button
                     type="button"
                     onClick={handleDismissModal}
-                    className="absolute -top-7 right-0 text-[11px] font-bold uppercase tracking-[0.12em] text-black hover:opacity-60 transition-opacity focus:outline-none"
+                    className="absolute -top-7 right-0 text-[11px] font-bold uppercase tracking-[0.12em] text-white hover:opacity-75 transition-opacity focus:outline-none"
                     data-testid="preferences-modal-close"
                   >
                     CLOSE &nbsp;✕

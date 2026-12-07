@@ -282,7 +282,7 @@ export default function SizeGuideDrawerTrigger({
                   transition={{ duration: 0.22 }}
                   onClick={() => setOpen(false)}
                   data-testid="size-guide-backdrop"
-                  className="fixed inset-0 bg-black/55 z-40 transition-opacity"
+                  className="fixed inset-0 bg-black/70 z-40 transition-opacity"
                 />
 
                 {/* ASOS-Style Right-Hand Dark Slide-Over Drawer — Single Unified Scrollable Popup */}
