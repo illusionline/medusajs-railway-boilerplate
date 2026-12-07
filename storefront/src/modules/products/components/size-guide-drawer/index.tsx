@@ -227,8 +227,10 @@ export default function SizeGuideDrawerTrigger({
   useEffect(() => {
     if (!open) return
 
-    const prevOverflow = document.body.style.overflow
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverflow = document.documentElement.style.overflow
     document.body.style.overflow = "hidden"
+    document.documentElement.style.overflow = "hidden"
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -238,7 +240,8 @@ export default function SizeGuideDrawerTrigger({
 
     window.addEventListener("keydown", handleKeyDown)
     return () => {
-      document.body.style.overflow = prevOverflow
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overflow = prevHtmlOverflow
       window.removeEventListener("keydown", handleKeyDown)
     }
   }, [open])
@@ -282,20 +285,21 @@ export default function SizeGuideDrawerTrigger({
                   className="fixed inset-0 bg-black/55 z-40 transition-opacity"
                 />
 
-                {/* ASOS-Style Right-Hand Dark Slide-Over Drawer */}
+                {/* ASOS-Style Right-Hand Dark Slide-Over Drawer — Single Unified Scrollable Popup */}
                 <motion.aside
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="size-guide-drawer-title"
                   data-testid="size-guide-drawer"
+                  data-lenis-prevent
                   initial={{ x: "100%" }}
                   animate={{ x: 0 }}
                   exit={{ x: "100%" }}
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="fixed top-0 right-0 h-full w-full max-w-[780px] bg-[#1D1D1D] text-white z-50 flex flex-col shadow-2xl overflow-y-auto overflow-x-hidden rounded-none"
+                  className="fixed top-0 right-0 h-dvh w-full max-w-[780px] bg-[#1D1D1D] text-white z-50 block shadow-2xl overflow-y-auto overflow-x-hidden overscroll-contain rounded-none"
                 >
-                  {/* Top Header Bar */}
-                  <div className="bg-[#000000] h-[56px] px-6 flex items-center justify-center relative shrink-0">
+                  {/* Sticky Top Header Bar */}
+                  <div className="sticky top-0 z-10 bg-[#000000] h-[56px] px-6 flex items-center justify-center">
                     <h2
                       id="size-guide-drawer-title"
                       className="text-[16px] font-bold text-white tracking-[0.02em]"
@@ -329,14 +333,14 @@ export default function SizeGuideDrawerTrigger({
                   </div>
 
                   {/* Section Subheader Bar */}
-                  <div className="px-5 py-4 border-b border-[#333333] shrink-0">
+                  <div className="px-5 py-4 border-b border-[#333333]">
                     <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-white">
                       INTERNATIONAL CONVERSIONS &amp; MEASUREMENTS
                     </h3>
                   </div>
 
-                  {/* Unified 12-Column Dark Table (Left 6 = 50%, Right 6 = 50%, Zero Horizontal Scroll) */}
-                  <div className="px-3 sm:px-4 pt-5 pb-4 overflow-x-hidden">
+                  {/* Unified 12-Column Dark Table — Full Natural Height, Zero Inner Scroll */}
+                  <div className="px-3 sm:px-4 pt-5 pb-4">
                     <table
                       data-testid="size-guide-table"
                       className="w-full table-fixed border-collapse text-center bg-[#202020] border border-[#3A3A3A]"
