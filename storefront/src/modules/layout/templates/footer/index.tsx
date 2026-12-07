@@ -1,5 +1,6 @@
 import IllusionLogo from "@components/brand/illusion-logo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import SizeGuideDrawerTrigger from "@modules/products/components/size-guide-drawer"
 
 export default async function Footer() {
   return (
@@ -101,12 +102,11 @@ export default async function Footer() {
             </span>
             <ul className="flex flex-col gap-y-2.5 text-[11px] uppercase tracking-[0.1em] text-white/80">
               <li>
-                <LocalizedClientLink
-                  href="/client-care#made-to-measure"
-                  className="hover:text-white transition-colors"
-                >
-                  Measurement Guide
-                </LocalizedClientLink>
+                <SizeGuideDrawerTrigger
+                  label="Measurement Guide"
+                  data-testid="footer-size-guide-trigger"
+                  className="uppercase hover:text-white transition-colors focus:outline-none text-left"
+                />
               </li>
               <li>
                 <LocalizedClientLink

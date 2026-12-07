@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import SizeGuideDrawerTrigger from "@modules/products/components/size-guide-drawer"
 
 type CatalogHeaderProps = {
   title: string
@@ -37,12 +38,11 @@ export default function CatalogHeader({
 
       {isMadeToMeasure && (
         <div className="mt-3.5">
-          <LocalizedClientLink
-            href="/client-care#made-to-measure"
-            className="inline-block text-[11px] uppercase tracking-[0.14em] text-[#0A0A0A] underline underline-offset-4 hover:opacity-65 transition-opacity"
-          >
-            View Measurement Guide
-          </LocalizedClientLink>
+          <SizeGuideDrawerTrigger
+            label="View Measurement Guide"
+            data-testid="catalog-size-guide-trigger"
+            className="inline-block text-[11px] uppercase tracking-[0.14em] text-[#0A0A0A] underline underline-offset-4 hover:opacity-65 transition-opacity focus:outline-none"
+          />
         </div>
       )}
 

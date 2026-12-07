@@ -38,7 +38,7 @@ export const FILTER_COLOUR_OPTIONS: FilterColourOption[] = [
   { value: "black", label: "Black", hex: "#000000" },
   { value: "yellow", label: "Yellow", hex: "#F5E1B5" },
   { value: "burgundy", label: "Burgundy", hex: "#5B111B" },
-  { value: "plum-brown", label: "Plum Brown", hex: "#3F2327" },
+  { value: "navy", label: "Navy", hex: "#121F3D" },
   { value: "red", label: "Red", hex: "#C10E1A" },
   { value: "blue", label: "Blue", hex: "#0066CC" },
   { value: "green", label: "Green", hex: "#95C949" },
@@ -305,10 +305,9 @@ const COLOUR_SYNONYM_PATTERNS: Record<string, RegExp> = {
   black: /\b(black|noir|onyx|obsidian|ebony|jet)\b/i,
   yellow: /\b(yellow|lemon|butter|canary|marigold|citrine|gold[- ]yellow)\b/i,
   burgundy: /\b(burgundy|wine|bordeaux|maroon|merlot|oxblood|garnet)\b/i,
-  "plum-brown":
-    /\b(plum[- ]brown|plum|espresso|chocolate|aubergine|mahogany|cocoa|mocha)\b/i,
+  navy: /\b(navy|midnight|marine|dark[- ]blue)\b/i,
   red: /\b(red|crimson|scarlet|ruby|cherry|vermilion|rouge)\b/i,
-  blue: /\b(blue|azure|navy|cobalt|sapphire|cerulean|indigo|royal\s+blue|sky\s+blue|baby\s+blue|midnight\s+blue|teal)\b/i,
+  blue: /\b(blue|azure|cobalt|sapphire|royal\s+blue)\b/i,
   green:
     /\b(green|emerald|olive|sage|lime|chartreuse|jade|forest|mint|pistachio)\b/i,
   pink: /\b(pink|blush|rose|fuchsia|magenta|petal|dusty\s+rose|peony|raspberry)\b/i,
@@ -392,12 +391,22 @@ export function matchesColourSection(
   const { explicitText, fullText } = buildProductColourHaystack(product)
 
   // If explicit metadata.colour / Colour option exists, test explicit field first (with fallback to fullText if empty)
-  const targetText = explicitText.trim() ? `${explicitText} ${product.title || ""}` : fullText
+  const targetText = explicitText.trim()
+    ? `${explicitText} ${product.title || ""}`
+    : fullText
 
   return selectedColours.some((colourKey) => {
     const pattern = COLOUR_SYNONYM_PATTERNS[colourKey]
     if (!pattern) {
       return targetText.toLowerCase().includes(colourKey.toLowerCase())
+    }
+    if (colourKey === "blue") {
+      // Exclude "navy blue", "midnight blue", "marine blue", and "dark blue" from Blue so Navy gowns filter exclusively under Navy
+      const nonNavyText = targetText.replace(
+        /\b(navy|midnight|marine|dark)[- ]+blue\b/gi,
+        " "
+      )
+      return pattern.test(nonNavyText)
     }
     return pattern.test(targetText)
   })

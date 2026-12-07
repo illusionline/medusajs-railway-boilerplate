@@ -3,7 +3,6 @@
 import { addToCart } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { AnimatePresence, motion } from "framer-motion"
 import { isEqual } from "lodash"
 import {
@@ -14,6 +13,7 @@ import {
 } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import ProductPrice from "../product-price"
+import SizeGuideDrawerTrigger from "../size-guide-drawer"
 
 type ProductActionsProps = {
   product: HttpTypes.StoreProduct
@@ -457,12 +457,11 @@ export default function ProductActions({
             <span className="text-[10px] uppercase tracking-[0.14em] font-medium text-[#0A0A0A]">
               Tailoring &amp; Fit
             </span>
-            <LocalizedClientLink
-              href="/client-care#made-to-measure"
-              className="text-[10px] uppercase tracking-[0.12em] text-[#0A0A0A]/65 hover:text-[#0A0A0A] underline underline-offset-4 transition-colors"
-            >
-              Measurement Guide
-            </LocalizedClientLink>
+            <SizeGuideDrawerTrigger
+              label="Measurement Guide"
+              data-testid="pdp-size-guide-trigger"
+              className="text-[10px] uppercase tracking-[0.12em] text-[#0A0A0A]/65 hover:text-[#0A0A0A] underline underline-offset-4 transition-colors focus:outline-none"
+            />
           </div>
 
           <div
