@@ -1,6 +1,10 @@
 "use client"
 
-import { SIZE_GUIDE_ROWS } from "@modules/products/config/size-guide"
+import { clx } from "@medusajs/ui"
+import {
+  HOW_TO_MEASURE_STEPS,
+  SIZE_GUIDE_ROWS,
+} from "@modules/products/config/size-guide"
 import { AnimatePresence, motion } from "framer-motion"
 import React, { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
@@ -9,6 +13,203 @@ type SizeGuideDrawerTriggerProps = {
   label?: string
   className?: string
   "data-testid"?: string
+}
+
+function FemaleMeasurementIllustration() {
+  return (
+    <svg
+      viewBox="0 0 220 310"
+      className="w-[185px] h-auto select-none"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Atelier body measurement guide showing 1 Bust, 2 Waist, and 3 Hips"
+    >
+      {/* Subtle Chin Contour */}
+      <path
+        d="M 86 15 Q 96 22 106 15"
+        stroke="#AEAEAE"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        fill="none"
+      />
+
+      {/* Symmetrical Front-Facing Female Silhouette around x = 96 */}
+      <path
+        d="
+          M 87 19
+          L 85 33
+          C 82 38, 66 41, 58 48
+          C 54 53, 52 80, 50 112
+          C 49 135, 48 156, 48 166
+          C 48 173, 50 179, 52 179
+          C 54 179, 55 171, 56 162
+          C 58 140, 60 114, 64 88
+          L 68 74
+          C 66 80, 65 86, 66 91
+          C 67 104, 74 116, 74 128
+          C 74 142, 61 154, 61 169
+          C 61 196, 68 238, 74 292
+          L 85 292
+          C 87 248, 92 212, 96 188
+          C 100 212, 105 248, 107 292
+          L 118 292
+          C 124 238, 131 196, 131 169
+          C 131 154, 118 142, 118 128
+          C 118 116, 125 104, 126 91
+          C 127 86, 126 80, 124 74
+          L 128 88
+          C 132 114, 134 140, 136 162
+          C 137 171, 138 179, 140 179
+          C 142 179, 144 173, 144 166
+          C 144 156, 143 135, 142 112
+          C 140 80, 138 53, 134 48
+          C 126 41, 110 38, 107 33
+          L 105 19
+        "
+        fill="#252525"
+        stroke="#AEAEAE"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Subtle Collarbone Hints */}
+      <path
+        d="M 76 47 Q 85 49 92 47 M 100 47 Q 107 49 116 47"
+        stroke="#5C5C5C"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
+
+      {/* Minimalist Atelier Two-Piece Lingerie Contours */}
+      <g stroke="#666666" strokeWidth="1" strokeLinecap="round" fill="none">
+        {/* Delicate Shoulder Straps */}
+        <line x1="73" y1="43" x2="71" y2="81" />
+        <line x1="119" y1="43" x2="121" y2="81" />
+        {/* V-Bralette Neckline & Underbust Band */}
+        <path d="M 67 84 Q 82 76 96 91 Q 110 76 125 84" />
+        <path d="M 69 102 Q 96 106 123 102" />
+        {/* High-Waist Brief Waistband & Leg Openings */}
+        <path d="M 74 132 Q 96 136 118 132" />
+        <path d="M 62 166 Q 82 174 96 188 Q 110 174 130 166" />
+      </g>
+
+      {/* 1. BUST Measurement Tape + Dashed Leader + SVG Circular Callout */}
+      <path
+        d="M 66 91 Q 96 97 126 91"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <line
+        x1="130"
+        y1="91"
+        x2="158"
+        y2="91"
+        stroke="#888888"
+        strokeWidth="0.9"
+        strokeDasharray="2 2"
+      />
+      <circle cx="172" cy="91" r="10.5" fill="#FFFFFF" />
+      <text
+        x="172"
+        y="94.5"
+        textAnchor="middle"
+        fill="#000000"
+        fontSize="10"
+        fontWeight="700"
+        fontFamily="var(--font-sans), Inter, sans-serif"
+      >
+        1
+      </text>
+
+      {/* 2. WAIST Measurement Tape + Dashed Leader + SVG Circular Callout */}
+      <path
+        d="M 74 128 Q 96 133 118 128"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <line
+        x1="122"
+        y1="128"
+        x2="158"
+        y2="128"
+        stroke="#888888"
+        strokeWidth="0.9"
+        strokeDasharray="2 2"
+      />
+      <circle cx="172" cy="128" r="10.5" fill="#FFFFFF" />
+      <text
+        x="172"
+        y="131.5"
+        textAnchor="middle"
+        fill="#000000"
+        fontSize="10"
+        fontWeight="700"
+        fontFamily="var(--font-sans), Inter, sans-serif"
+      >
+        2
+      </text>
+
+      {/* 3. HIPS Measurement Tape + Dashed Leader + SVG Circular Callout */}
+      <path
+        d="M 61 169 Q 96 176 131 169"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <line
+        x1="135"
+        y1="169"
+        x2="158"
+        y2="169"
+        stroke="#888888"
+        strokeWidth="0.9"
+        strokeDasharray="2 2"
+      />
+      <circle cx="172" cy="169" r="10.5" fill="#FFFFFF" />
+      <text
+        x="172"
+        y="172.5"
+        textAnchor="middle"
+        fill="#000000"
+        fontSize="10"
+        fontWeight="700"
+        fontFamily="var(--font-sans), Inter, sans-serif"
+      >
+        3
+      </text>
+    </svg>
+  )
+}
+
+function StepCircleBadge({ step }: { step: number }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="shrink-0 mt-[1px]"
+    >
+      <circle cx="10" cy="10" r="10" fill="#FFFFFF" />
+      <text
+        x="10"
+        y="13.5"
+        textAnchor="middle"
+        fill="#000000"
+        fontSize="10.5"
+        fontWeight="700"
+        fontFamily="var(--font-sans), Inter, sans-serif"
+      >
+        {step}
+      </text>
+    </svg>
+  )
 }
 
 export default function SizeGuideDrawerTrigger({
@@ -43,11 +244,14 @@ export default function SizeGuideDrawerTrigger({
   }, [open])
 
   const rows = Array.isArray(SIZE_GUIDE_ROWS) ? SIZE_GUIDE_ROWS : []
+  const measureSteps = Array.isArray(HOW_TO_MEASURE_STEPS)
+    ? HOW_TO_MEASURE_STEPS
+    : []
 
   const thBase =
-    "bg-[#2D2D2D] text-white font-semibold border border-[#3A3A3A] text-[8.5px] sm:text-[11px] leading-tight py-2.5 px-0.5 sm:px-1 whitespace-nowrap"
+    "bg-[#2F2F2F] text-white font-semibold border border-[#3A3A3A] text-[9px] sm:text-[11px] leading-tight py-2.5 px-0.5 sm:px-1 whitespace-nowrap"
   const tdBase =
-    "border border-[#3A3A3A] text-[#DDDDDD] text-[8.5px] sm:text-[11px] leading-tight py-2.5 px-0.5 sm:px-1 whitespace-nowrap"
+    "border border-[#3A3A3A] text-[#DDDDDD] text-[9px] sm:text-[11px] leading-tight py-2.5 px-0.5 sm:px-1 whitespace-nowrap"
 
   return (
     <>
@@ -131,26 +335,25 @@ export default function SizeGuideDrawerTrigger({
                     </h3>
                   </div>
 
-                  {/* Unified 13-Column Dark Table — Zero Horizontal Scroll */}
-                  <div className="px-3 sm:px-4 py-5 overflow-x-hidden">
+                  {/* Unified 12-Column Dark Table (Left 6 = 50%, Right 6 = 50%, Zero Horizontal Scroll) */}
+                  <div className="px-3 sm:px-4 pt-5 pb-4 overflow-x-hidden">
                     <table
                       data-testid="size-guide-table"
-                      className="w-full table-fixed border-collapse text-center bg-[#222222] border border-[#3A3A3A]"
+                      className="w-full table-fixed border-collapse text-center bg-[#202020] border border-[#3A3A3A]"
                     >
                       <colgroup>
-                        <col className="w-[6.4%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
-                        <col className="w-[7.8%]" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
+                        <col className="w-1/12" />
                       </colgroup>
 
                       <thead>
@@ -169,9 +372,6 @@ export default function SizeGuideDrawerTrigger({
                           </th>
                           <th rowSpan={2} scope="col" className={thBase}>
                             IT
-                          </th>
-                          <th rowSpan={2} scope="col" className={thBase}>
-                            RU
                           </th>
                           <th rowSpan={2} scope="col" className={thBase}>
                             AU
@@ -216,19 +416,21 @@ export default function SizeGuideDrawerTrigger({
                       </thead>
 
                       <tbody>
-                        {rows.map((row) => (
+                        {rows.map((row, index) => (
                           <tr
                             key={row.size}
-                            className="hover:bg-[#292929] transition-colors"
+                            className={clx(
+                              index % 2 === 0 ? "bg-[#202020]" : "bg-[#292929]",
+                              "hover:bg-[#323232] transition-colors"
+                            )}
                           >
-                            <td className="border border-[#3A3A3A] font-bold text-white text-[8.5px] sm:text-[11px] leading-tight py-2.5 px-0.5 sm:px-1 whitespace-nowrap">
+                            <td className="border border-[#3A3A3A] font-bold text-white text-[9px] sm:text-[11px] leading-tight py-2.5 px-0.5 sm:px-1 whitespace-nowrap">
                               {row.size}
                             </td>
                             <td className={tdBase}>{row.eu}</td>
                             <td className={tdBase}>{row.uk}</td>
                             <td className={tdBase}>{row.us}</td>
                             <td className={tdBase}>{row.it}</td>
-                            <td className={tdBase}>{row.ru}</td>
                             <td className={tdBase}>{row.au}</td>
                             <td
                               className={`${tdBase} border-l-2 border-l-[#555555]`}
@@ -244,6 +446,42 @@ export default function SizeGuideDrawerTrigger({
                         ))}
                       </tbody>
                     </table>
+                  </div>
+
+                  {/* 50% / 50% Editorial Measurement Illustration + How To Measure Guide */}
+                  <div className="px-4 pb-8 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 border-t border-[#333333] pt-6 items-center gap-y-6">
+                      {/* Left 50%: Minimalist Monochrome Female Measurement Illustration (under Size..AU) */}
+                      <div className="sm:pr-4 flex items-center justify-center">
+                        <FemaleMeasurementIllustration />
+                      </div>
+
+                      {/* Right 50%: Numbered Measurement Bullets (aligned directly under Bust..Hips) */}
+                      <div className="sm:pl-6 sm:border-l sm:border-[#333333] flex flex-col justify-center gap-y-5">
+                        <span className="text-[10px] uppercase tracking-[0.16em] text-[#9A9A9A]">
+                          HOW TO MEASURE
+                        </span>
+
+                        <ol className="flex flex-col gap-y-4">
+                          {measureSteps.map((item) => (
+                            <li
+                              key={item.step}
+                              className="flex items-start gap-x-3 text-[12.5px] leading-relaxed"
+                            >
+                              <StepCircleBadge step={item.step} />
+                              <p>
+                                <span className="font-semibold text-white">
+                                  {item.title}
+                                </span>{" "}
+                                <span className="text-[#CCCCCC]">
+                                  - {item.instruction}
+                                </span>
+                              </p>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
                   </div>
                 </motion.aside>
               </div>
