@@ -13,6 +13,10 @@ import {
   formatExactAEDNumber,
   isSupportedDisplayCurrency,
 } from "@lib/util/format-display-price"
+import {
+  PREFERENCES_COOKIE_NAME,
+  parsePreferencesCookieValue,
+} from "@modules/layout/config/preferences"
 import React, {
   createContext,
   useCallback,
@@ -63,8 +67,21 @@ export function DisplayCurrencyProvider({
     useState<DisplayCurrencyCode>(initialCurrency)
   const [isSwitching, startTransition] = useTransition()
 
-  // Sync from client cookie on mount if present
+  // Sync from illusion_prefs cookie (primary) or display_currency cookie on mount
   useEffect(() => {
+    const prefsMatch = document.cookie.match(
+      new RegExp(`(?:^|;\\s*)${PREFERENCES_COOKIE_NAME}=([^;]+)`)
+    )
+    const savedPrefs = prefsMatch
+      ? parsePreferencesCookieValue(prefsMatch[1])
+      : null
+    if (savedPrefs?.currency) {
+      if (savedPrefs.currency !== displayCurrency) {
+        setCurrencyState(savedPrefs.currency)
+      }
+      return
+    }
+
     const match = document.cookie.match(/(?:^|;\s*)display_currency=([^;]+)/)
     const rawCookie = match ? decodeURIComponent(match[1]) : null
     if (isSupportedDisplayCurrency(rawCookie) && rawCookie !== displayCurrency) {

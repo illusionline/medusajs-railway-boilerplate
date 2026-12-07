@@ -1,4 +1,8 @@
 import currencyConfig from "@config/currency-config.json"
+import {
+  PREFERENCES_COOKIE_NAME,
+  parsePreferencesCookieValue,
+} from "@modules/layout/config/preferences"
 import { cookies, headers } from "next/headers"
 import {
   CURRENCY_META,
@@ -91,13 +95,21 @@ export async function getFxRates(): Promise<FxRatesMap> {
 
 /**
  * Resolves visitor display currency:
- * 1) Persisted `display_currency` cookie (if manually selected or previously seeded)
- * 2) Geo IP request headers (`x-vercel-ip-country`, `cf-ipcountry`, `x-country-code`)
- * 3) Default `"AED"`
+ * 1) Persisted `illusion_prefs` cookie (first-party visitor preferences JSON)
+ * 2) Persisted `display_currency` cookie (if manually selected or previously seeded)
+ * 3) Geo IP request headers (`x-vercel-ip-country`, `cf-ipcountry`, `x-country-code`)
+ * 4) Default `"AED"`
  */
 export async function resolveVisitorDisplayCurrency(): Promise<DisplayCurrencyCode> {
   try {
     const cookieStore = await cookies()
+    const savedPrefs = parsePreferencesCookieValue(
+      cookieStore.get(PREFERENCES_COOKIE_NAME)?.value
+    )
+    if (savedPrefs?.currency) {
+      return savedPrefs.currency
+    }
+
     const savedCookie = cookieStore.get(DISPLAY_CURRENCY_COOKIE)?.value
     if (isSupportedDisplayCurrency(savedCookie)) {
       return savedCookie.trim().toUpperCase() as DisplayCurrencyCode

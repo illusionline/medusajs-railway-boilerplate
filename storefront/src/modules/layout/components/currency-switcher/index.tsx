@@ -6,19 +6,74 @@ import { clx } from "@medusajs/ui"
 import CircularFlag from "@modules/layout/components/circular-flag"
 import {
   CURRENCY_PREFERENCE_OPTIONS,
+  PREFERENCES_COOKIE_MAX_AGE,
+  PREFERENCES_COOKIE_NAME,
   PREFERENCES_COUNTRY_STORAGE_KEY,
   PREFERENCES_SYNC_EVENT,
   SHIPPING_COUNTRIES,
+  SavedPreferences,
   getShippingCountry,
   inferDefaultCountryFromCurrency,
   isValidShippingCountry,
+  parsePreferencesCookieValue,
+  resolvePreferencesFromDetectedCountry,
+  serializePreferencesCookieValue,
 } from "@modules/layout/config/preferences"
 import { AnimatePresence, motion } from "framer-motion"
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 type CurrencySwitcherProps = {
   variant?: "topbar" | "header" | "drawer"
+}
+
+let firstVisitGeoCheckInitiated = false
+
+function readClientPreferencesCookie(): SavedPreferences | null {
+  if (typeof document === "undefined") return null
+  const match = document.cookie.match(
+    new RegExp(`(?:^|;\\s*)${PREFERENCES_COOKIE_NAME}=([^;]+)`)
+  )
+  return match ? parsePreferencesCookieValue(match[1]) : null
+}
+
+function writeClientPreferencesCookie(prefs: SavedPreferences): void {
+  if (typeof document === "undefined") return
+  const normalized: SavedPreferences = {
+    country: getShippingCountry(prefs.country).iso2,
+    currency: prefs.currency,
+    language: "EN",
+  }
+  const encoded = serializePreferencesCookieValue(normalized)
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : ""
+  document.cookie = `${PREFERENCES_COOKIE_NAME}=${encoded}; path=/; max-age=${PREFERENCES_COOKIE_MAX_AGE}; SameSite=Lax${secure}`
+
+  try {
+    window.localStorage.setItem(
+      PREFERENCES_COUNTRY_STORAGE_KEY,
+      normalized.country
+    )
+    window.dispatchEvent(
+      new CustomEvent(PREFERENCES_SYNC_EVENT, {
+        detail: {
+          shipTo: normalized.country,
+          currency: normalized.currency,
+        },
+      })
+    )
+  } catch {
+    // ignore storage errors in private browsing
+  }
+}
+
+function isAutomatedCrawler(): boolean {
+  if (typeof navigator === "undefined") return false
+  return /bot|crawler|spider|googlebot|bingbot|facebookexternalhit/i.test(
+    navigator.userAgent || ""
+  )
 }
 
 function SelectChevron() {
@@ -160,17 +215,126 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
   const [draftCurrency, setDraftCurrency] =
     useState<DisplayCurrencyCode>(displayCurrency)
 
+  const latestActivePrefsRef = useRef<{
+    country: string
+    currency: DisplayCurrencyCode
+  }>({
+    country: shipTo,
+    currency: displayCurrency,
+  })
+  latestActivePrefsRef.current = {
+    country: shipTo,
+    currency: displayCurrency,
+  }
+
   useEffect(() => {
     setMounted(true)
+
+    const savedPrefs = readClientPreferencesCookie()
+    if (savedPrefs) {
+      // Returning visitor: hydrate silently from illusion_prefs cookie without auto-opening
+      setShipTo(savedPrefs.country)
+      setDraftShipTo(savedPrefs.country)
+      setDraftCurrency(savedPrefs.currency)
+      if (savedPrefs.currency !== displayCurrency) {
+        setDisplayCurrency(savedPrefs.currency)
+      }
+      try {
+        window.localStorage.setItem(
+          PREFERENCES_COUNTRY_STORAGE_KEY,
+          savedPrefs.country
+        )
+      } catch {
+        // ignore storage errors
+      }
+      return
+    }
+
+    // First-time visitor (no illusion_prefs cookie yet)
     try {
-      const saved = window.localStorage.getItem(PREFERENCES_COUNTRY_STORAGE_KEY)
-      if (isValidShippingCountry(saved)) {
-        setShipTo(saved!.trim().toUpperCase())
+      const storedCountry = window.localStorage.getItem(
+        PREFERENCES_COUNTRY_STORAGE_KEY
+      )
+      if (isValidShippingCountry(storedCountry)) {
+        const upper = storedCountry!.trim().toUpperCase()
+        setShipTo(upper)
+        setDraftShipTo(upper)
       } else {
-        setShipTo(inferDefaultCountryFromCurrency(displayCurrency))
+        const inferred = inferDefaultCountryFromCurrency(displayCurrency)
+        setShipTo(inferred)
+        setDraftShipTo(inferred)
       }
     } catch {
-      setShipTo(inferDefaultCountryFromCurrency(displayCurrency))
+      const inferred = inferDefaultCountryFromCurrency(displayCurrency)
+      setShipTo(inferred)
+      setDraftShipTo(inferred)
+    }
+
+    if (
+      variant === "topbar" &&
+      !firstVisitGeoCheckInitiated &&
+      !isAutomatedCrawler()
+    ) {
+      firstVisitGeoCheckInitiated = true
+
+      ;(async () => {
+        let detectedCountryCode = "AE"
+        const controller = new AbortController()
+        const timer = window.setTimeout(() => controller.abort(), 1800)
+
+        try {
+          const params = new URLSearchParams(window.location.search)
+          const geoTest = params.get("geo_test") || params.get("mock_country")
+          const endpoint = geoTest
+            ? `/api/geo?country=${encodeURIComponent(geoTest)}`
+            : "/api/geo"
+
+          const res = await fetch(endpoint, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal,
+          })
+
+          if (res.ok) {
+            const data = (await res.json()) as { countryCode?: string }
+            if (data?.countryCode) {
+              detectedCountryCode = data.countryCode
+            }
+          }
+        } catch {
+          // Timeout or network failure -> fall back cleanly to AE / AED
+        } finally {
+          window.clearTimeout(timer)
+        }
+
+        // If visitor already interacted & saved illusion_prefs while geo lookup was in flight, abort auto-open
+        if (readClientPreferencesCookie()) {
+          return
+        }
+
+        const resolved =
+          resolvePreferencesFromDetectedCountry(detectedCountryCode)
+
+        setShipTo(resolved.country)
+        setDraftShipTo(resolved.country)
+        setDraftCurrency(resolved.currency)
+        setDisplayCurrency(resolved.currency)
+
+        try {
+          window.dispatchEvent(
+            new CustomEvent(PREFERENCES_SYNC_EVENT, {
+              detail: {
+                shipTo: resolved.country,
+                currency: resolved.currency,
+              },
+            })
+          )
+        } catch {
+          // ignore
+        }
+
+        setOpen(true)
+      })()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -178,7 +342,9 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
   // Keep multiple CurrencySwitcher instances in sync
   useEffect(() => {
     const handleSync = (e: Event) => {
-      const detail = (e as CustomEvent<{ shipTo?: string }>).detail
+      const detail = (
+        e as CustomEvent<{ shipTo?: string; currency?: DisplayCurrencyCode }>
+      ).detail
       if (detail?.shipTo && isValidShippingCountry(detail.shipTo)) {
         setShipTo(detail.shipTo)
       }
@@ -193,6 +359,21 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
     setOpen(true)
   }, [shipTo, displayCurrency])
 
+  const handleDismissModal = useCallback(() => {
+    // If dismissing the first-visit auto-popup before illusion_prefs cookie exists,
+    // persist the currently pre-populated country & currency so the visitor is never pestered again.
+    if (!readClientPreferencesCookie()) {
+      const current = latestActivePrefsRef.current
+      writeClientPreferencesCookie({
+        country: current.country,
+        currency: current.currency,
+        language: "EN",
+      })
+      setDisplayCurrency(current.currency)
+    }
+    setOpen(false)
+  }, [setDisplayCurrency])
+
   useEffect(() => {
     if (!open) return
 
@@ -200,7 +381,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
     document.body.style.overflow = "hidden"
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false)
+      if (e.key === "Escape") handleDismissModal()
     }
 
     window.addEventListener("keydown", onKeyDown)
@@ -208,7 +389,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
       document.body.style.overflow = prevOverflow
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [open])
+  }, [open, handleDismissModal])
 
   const handleDraftCountryChange = (nextIso2: string) => {
     const country = getShippingCountry(nextIso2)
@@ -217,18 +398,14 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
   }
 
   const handleCommitPreferences = () => {
-    setShipTo(draftShipTo)
-    try {
-      window.localStorage.setItem(PREFERENCES_COUNTRY_STORAGE_KEY, draftShipTo)
-      window.dispatchEvent(
-        new CustomEvent(PREFERENCES_SYNC_EVENT, {
-          detail: { shipTo: draftShipTo },
-        })
-      )
-    } catch {
-      // ignore storage errors in private browsing
+    const nextPrefs: SavedPreferences = {
+      country: getShippingCountry(draftShipTo).iso2,
+      currency: draftCurrency,
+      language: "EN",
     }
-    setDisplayCurrency(draftCurrency)
+    setShipTo(nextPrefs.country)
+    writeClientPreferencesCookie(nextPrefs)
+    setDisplayCurrency(nextPrefs.currency)
     setOpen(false)
   }
 
@@ -306,7 +483,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
                   className="fixed inset-0 bg-white/75 backdrop-blur-[2px]"
-                  onClick={() => setOpen(false)}
+                  onClick={handleDismissModal}
                   data-testid="preferences-modal-backdrop"
                 />
 
@@ -324,7 +501,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
                   {/* Outer Top-Right CLOSE ✕ Button */}
                   <button
                     type="button"
-                    onClick={() => setOpen(false)}
+                    onClick={handleDismissModal}
                     className="absolute -top-7 right-0 text-[11px] font-bold uppercase tracking-[0.12em] text-black hover:opacity-60 transition-opacity focus:outline-none"
                     data-testid="preferences-modal-close"
                   >
