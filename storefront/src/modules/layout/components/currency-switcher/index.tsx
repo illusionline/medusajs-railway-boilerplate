@@ -476,13 +476,13 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
           <AnimatePresence>
             {open && (
               <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
-                {/* Rich Zero-Blur Black Overlay Backdrop */}
+                {/* Zero-Blur Half-Dimmed Black Overlay Backdrop (rgba(0,0,0,0.38)) */}
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed inset-0 bg-black/75"
+                  className="fixed inset-0 bg-black/[0.38]"
                   onClick={handleDismissModal}
                   data-testid="preferences-modal-backdrop"
                 />
@@ -502,7 +502,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
                   <button
                     type="button"
                     onClick={handleDismissModal}
-                    className="absolute -top-7 right-0 text-[11px] font-bold uppercase tracking-[0.12em] text-white hover:opacity-75 transition-opacity focus:outline-none"
+                    className="absolute -top-7 right-0 text-[11px] font-bold uppercase tracking-[0.12em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] hover:opacity-75 transition-opacity focus:outline-none"
                     data-testid="preferences-modal-close"
                   >
                     CLOSE &nbsp;✕
