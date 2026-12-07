@@ -39,9 +39,18 @@ export const metadata: Metadata = {
   description:
     "ILLUSION (@illusion.line) — Official Online Atelier at illusionline.com. Architectural Eveningwear in Ready-to-Wear & Bespoke Made-to-Measure.",
   icons: {
-    icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
-    shortcut: ["/favicon.svg?v=2"],
-    apple: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
+    icon: [
+      { url: "/favicon-80.png?v=3", sizes: "80x80", type: "image/png" },
+      { url: "/favicon-32.png?v=3", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: ["/favicon-80.png?v=3"],
+    apple: [
+      {
+        url: "/apple-touch-icon.png?v=3",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
   robots: {
     index: false,
