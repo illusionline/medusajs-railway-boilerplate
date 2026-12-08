@@ -30,15 +30,11 @@ export default function Hero({
   const cleanMobileSrc =
     typeof mobileImage === "string" && mobileImage.trim().length > 0
       ? mobileImage.trim()
-      : null
+      : cleanDesktopSrc
   const cleanDesktopObjectPosition =
     typeof objectPosition === "string" && objectPosition.trim().length > 0
       ? objectPosition.trim()
       : null
-
-  const renderSeparateMobileAndDesktop = Boolean(
-    cleanMobileSrc || cleanDesktopObjectPosition
-  )
 
   return (
     <section
@@ -51,45 +47,32 @@ export default function Hero({
         aria-label={`${ctaLabel} — ${imageAlt}`}
         className="group relative block w-full h-full"
       >
-        {renderSeparateMobileAndDesktop ? (
-          <>
-            {/* Mobile (<768px) 4:5 Portrait Frame */}
-            <Image
-              src={cleanMobileSrc || cleanDesktopSrc}
-              alt={imageAlt}
-              fill
-              priority
-              quality={90}
-              sizes="100vw"
-              className="object-cover object-top md:hidden"
-            />
-            {/* Desktop/Tablet (>=768px) 2:1 Campaign Banner Frame */}
-            <Image
-              src={cleanDesktopSrc}
-              alt={imageAlt}
-              fill
-              priority
-              quality={90}
-              sizes="100vw"
-              style={
-                cleanDesktopObjectPosition
-                  ? { objectPosition: cleanDesktopObjectPosition }
-                  : undefined
-              }
-              className="hidden md:block object-cover object-center"
-            />
-          </>
-        ) : (
-          <Image
-            src={cleanDesktopSrc}
-            alt={imageAlt}
-            fill
-            priority
-            quality={90}
-            sizes="100vw"
-            className="object-cover object-top md:object-center"
-          />
-        )}
+        {/* Desktop/Tablet (>=768px) 2:1 Master Campaign Banner */}
+        <Image
+          src={cleanDesktopSrc}
+          alt={imageAlt}
+          fill
+          priority
+          quality={90}
+          sizes="100vw"
+          style={
+            cleanDesktopObjectPosition
+              ? { objectPosition: cleanDesktopObjectPosition }
+              : undefined
+          }
+          className="hidden md:block object-cover object-center"
+        />
+
+        {/* Mobile (<768px) 4:5 Native Vertical Portrait */}
+        <Image
+          src={cleanMobileSrc}
+          alt={imageAlt}
+          fill
+          priority
+          quality={90}
+          sizes="100vw"
+          className="block md:hidden object-cover object-top"
+        />
 
         {/* Mobile (<768px) Subtle Bottom-Only Legibility Gradient */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/55 via-black/15 to-transparent md:hidden" />

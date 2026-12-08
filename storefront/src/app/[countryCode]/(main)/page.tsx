@@ -12,6 +12,7 @@ import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Hero from "@modules/home/components/hero"
+import { resolveHeroImages } from "@modules/home/util/resolve-hero-images"
 import ProductPreview from "@modules/products/components/product-preview"
 
 export const dynamic = "force-dynamic"
@@ -423,17 +424,8 @@ export default async function Home(props: {
       ? (p0.metadata as Record<string, unknown>)
       : null
 
-  const heroDesktopImage =
-    (typeof p0Meta?.hero_desktop_image === "string" &&
-      p0Meta.hero_desktop_image.trim()) ||
-    (typeof p0Meta?.hero_image === "string" && p0Meta.hero_image.trim()) ||
-    getSlotImage(products, 0)
-
-  const heroMobileImage =
-    typeof p0Meta?.hero_mobile_image === "string" &&
-    p0Meta.hero_mobile_image.trim()
-      ? p0Meta.hero_mobile_image.trim()
-      : null
+  const { desktopImage: heroDesktopImage, mobileImage: heroMobileImage } =
+    resolveHeroImages(p0, getSlotImage(products, 0))
 
   const heroObjectPosition =
     typeof p0Meta?.hero_object_position === "string" &&
