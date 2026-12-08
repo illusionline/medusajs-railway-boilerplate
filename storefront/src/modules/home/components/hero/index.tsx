@@ -1,114 +1,124 @@
-"use client"
-
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { motion } from "framer-motion"
 import Image from "next/image"
 
-const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
+export type HeroProps = {
+  href?: string
+  desktopImage?: string
+  mobileImage?: string | null
+  objectPosition?: string | null
+  imageAlt?: string
+  kicker?: string
+  title?: string
+  subtitle?: string
+  ctaLabel?: string
+}
 
-const Hero = () => {
+const DEFAULT_HERO_IMAGE = "/images/hero-editorial.jpg"
+
+export default function Hero({
+  href = "/store",
+  desktopImage = DEFAULT_HERO_IMAGE,
+  mobileImage = null,
+  objectPosition = null,
+  imageAlt = "ILLUSION — Collection I Nocturne",
+  kicker = "COLLECTION I — NOCTURNE",
+  title = "ARCHITECTURAL\nEVENINGWEAR",
+  subtitle = "Crafted in standard atelier sizing\nand bespoke made-to-measure.",
+  ctaLabel = "SHOP THE GOWN",
+}: HeroProps) {
+  const cleanDesktopSrc = desktopImage?.trim() || DEFAULT_HERO_IMAGE
+  const cleanMobileSrc =
+    typeof mobileImage === "string" && mobileImage.trim().length > 0
+      ? mobileImage.trim()
+      : null
+  const cleanDesktopObjectPosition =
+    typeof objectPosition === "string" && objectPosition.trim().length > 0
+      ? objectPosition.trim()
+      : null
+
+  const renderSeparateMobileAndDesktop = Boolean(
+    cleanMobileSrc || cleanDesktopObjectPosition
+  )
+
   return (
-    <section className="relative min-h-[88vh] w-full bg-[#0A0A0A] text-[#FAF9F6] overflow-hidden border-b border-[#1A1A1A] flex items-end small:items-center">
-      {/* Full-bleed Editorial Photography */}
-      <motion.div
-        initial={{ scale: 1.06, opacity: 0.5 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1.8, ease: LUXURY_EASE }}
-        className="absolute inset-0 z-0"
+    <section
+      style={{ containerType: "inline-size" }}
+      className="relative w-full mt-0 mx-0 px-0 aspect-[4/5] md:aspect-[2/1] overflow-hidden bg-[#0A0A0A] mb-4"
+      data-testid="homepage-main-hero"
+    >
+      <LocalizedClientLink
+        href={href}
+        aria-label={`${ctaLabel} — ${imageAlt}`}
+        className="group relative block w-full h-full"
       >
-        <Image
-          src="/images/hero-editorial.jpg"
-          alt="ILLUSIONLINE Architectural Eveningwear"
-          fill
-          priority
-          quality={90}
-          sizes="100vw"
-          className="object-cover object-[72%_center] small:object-center"
-        />
-        {/* Architectural vignette veils for contrast */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A] via-[#0A0A0A]/75 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-transparent to-[#0A0A0A]/40" />
-      </motion.div>
+        {renderSeparateMobileAndDesktop ? (
+          <>
+            {/* Mobile (<768px) 4:5 Portrait Frame */}
+            <Image
+              src={cleanMobileSrc || cleanDesktopSrc}
+              alt={imageAlt}
+              fill
+              priority
+              quality={90}
+              sizes="100vw"
+              className="object-cover object-top md:hidden"
+            />
+            {/* Desktop/Tablet (>=768px) 2:1 Campaign Banner Frame */}
+            <Image
+              src={cleanDesktopSrc}
+              alt={imageAlt}
+              fill
+              priority
+              quality={90}
+              sizes="100vw"
+              style={
+                cleanDesktopObjectPosition
+                  ? { objectPosition: cleanDesktopObjectPosition }
+                  : undefined
+              }
+              className="hidden md:block object-cover object-center"
+            />
+          </>
+        ) : (
+          <Image
+            src={cleanDesktopSrc}
+            alt={imageAlt}
+            fill
+            priority
+            quality={90}
+            sizes="100vw"
+            className="object-cover object-top md:object-center"
+          />
+        )}
 
-      {/* Editorial Content */}
-      <div className="relative z-10 content-container py-20 small:py-28 w-full">
-        <div className="max-w-3xl flex flex-col items-start">
-          {/* Overline */}
-          <div className="overflow-hidden mb-5">
-            <motion.span
-              initial={{ y: "100%", opacity: 0 }}
-              animate={{ y: "0%", opacity: 1 }}
-              transition={{ duration: 0.85, delay: 0.08, ease: LUXURY_EASE }}
-              className="block text-[11px] uppercase tracking-[0.34em] text-[#FAF9F6]/65"
-            >
-              ILLUSIONLINE ATELIER
-            </motion.span>
-          </div>
+        {/* Mobile (<768px) Subtle Bottom-Only Legibility Gradient */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/55 via-black/15 to-transparent md:hidden" />
 
-          {/* Kinetic Typography Headline */}
-          <h1 className="font-display font-light text-4xl xsmall:text-5xl small:text-6xl large:text-[68px] leading-[1.06] tracking-[0.03em] text-[#FAF9F6]">
-            <span className="block overflow-hidden pb-1">
-              <motion.span
-                initial={{ y: "105%", opacity: 0 }}
-                animate={{ y: "0%", opacity: 1 }}
-                transition={{ duration: 1.05, delay: 0.18, ease: LUXURY_EASE }}
-                className="block uppercase"
-              >
-                ARCHITECTURAL EVENINGWEAR
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden pb-2 mt-1">
-              <motion.span
-                initial={{ y: "105%", opacity: 0 }}
-                animate={{ y: "0%", opacity: 1 }}
-                transition={{ duration: 1.05, delay: 0.32, ease: LUXURY_EASE }}
-                className="block italic text-[#FAF9F6]/85 text-2xl xsmall:text-3xl small:text-4xl large:text-5xl tracking-[0.06em]"
-              >
-                — READY-TO-WEAR &amp; BESPOKE
-              </motion.span>
-            </span>
+        {/* Desktop/Tablet (>=768px) Whisper-Light Left Safe-Zone Vignette */}
+        <div className="pointer-events-none hidden md:block absolute inset-y-0 left-0 w-[40%] bg-gradient-to-r from-black/25 via-transparent to-transparent" />
+
+        {/* Container-Proportional (cqw) Left Safe-Zone Copy Block */}
+        <div className="absolute z-10 flex flex-col items-start text-left text-white bottom-7 left-5 right-5 max-w-[85%] md:top-1/2 md:-translate-y-1/2 md:bottom-auto md:left-[4.5%] md:right-auto md:w-[34%] md:max-w-[34%]">
+          <span className="block uppercase tracking-[0.20em] text-white/85 leading-none text-[10px] md:[font-size:clamp(9px,0.78cqw,12px)]">
+            {kicker}
+          </span>
+
+          <h1
+            style={{ fontFamily: "var(--font-editorial)" }}
+            className="font-medium uppercase text-white leading-[1.12] tracking-[0.05em] whitespace-pre-line text-[22px] mt-2 md:[font-size:clamp(16px,2.35cqw,36px)] md:mt-[2.5%]"
+          >
+            {title}
           </h1>
 
-          {/* Editorial Subcopy */}
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.5, ease: LUXURY_EASE }}
-            className="mt-6 text-xs small:text-sm text-[#FAF9F6]/70 leading-relaxed max-w-lg font-light tracking-wide"
-          >
-            Sculpted silhouettes engineered with haute couture precision.
-            Crafted in limited ready-to-wear editions and individual
-            made-to-measure commissions.
-          </motion.p>
+          <p className="text-white/85 leading-[1.5] whitespace-pre-line text-[12px] mt-2.5 md:[font-size:clamp(10px,0.92cqw,14px)] md:mt-[3.2%] md:max-w-[92%]">
+            {subtitle}
+          </p>
 
-          {/* Smooth CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.65, ease: LUXURY_EASE }}
-            className="mt-10 flex flex-wrap items-center gap-4"
-          >
-            <LocalizedClientLink
-              href="/store"
-              className="group relative inline-flex items-center justify-center px-9 py-4 bg-[#FAF9F6] text-[#0A0A0A] border border-[#FAF9F6] text-[11px] uppercase tracking-[0.26em] font-medium hover:bg-transparent hover:text-[#FAF9F6] transition-all duration-500 ease-out"
-            >
-              <span>Explore Collection</span>
-              <span className="ml-3 transition-transform duration-300 group-hover:translate-x-1">
-                →
-              </span>
-            </LocalizedClientLink>
-
-            <LocalizedClientLink
-              href="/client-care#made-to-measure"
-              className="inline-flex items-center justify-center px-7 py-4 border border-[#FAF9F6]/25 text-[#FAF9F6]/85 text-[11px] uppercase tracking-[0.24em] hover:border-[#FAF9F6] hover:text-[#FAF9F6] transition-colors duration-300"
-            >
-              Bespoke Guide
-            </LocalizedClientLink>
-          </motion.div>
+          <span className="inline-block uppercase font-medium tracking-[0.14em] text-white underline decoration-[1px] underline-offset-4 text-[11px] mt-4 md:[font-size:clamp(9.5px,0.82cqw,12.5px)] md:mt-[4.5%] group-hover:opacity-75 hover:opacity-75 transition-opacity">
+            {ctaLabel}
+          </span>
         </div>
-      </div>
+      </LocalizedClientLink>
     </section>
   )
 }
-
-export default Hero

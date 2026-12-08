@@ -11,6 +11,7 @@ import {
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Hero from "@modules/home/components/hero"
 import ProductPreview from "@modules/products/components/product-preview"
 
 export const dynamic = "force-dynamic"
@@ -417,86 +418,60 @@ export default async function Home(props: {
     },
   ]
 
-  const heroIsRight =
-    heroOverlay.position === "top-right" ||
-    heroOverlay.position === "bottom-right"
-  const heroIsBottom =
-    heroOverlay.position === "bottom-left" ||
-    heroOverlay.position === "bottom-right"
+  const p0Meta =
+    p0?.metadata && typeof p0.metadata === "object"
+      ? (p0.metadata as Record<string, unknown>)
+      : null
+
+  const heroDesktopImage =
+    (typeof p0Meta?.hero_desktop_image === "string" &&
+      p0Meta.hero_desktop_image.trim()) ||
+    (typeof p0Meta?.hero_image === "string" && p0Meta.hero_image.trim()) ||
+    getSlotImage(products, 0)
+
+  const heroMobileImage =
+    typeof p0Meta?.hero_mobile_image === "string" &&
+    p0Meta.hero_mobile_image.trim()
+      ? p0Meta.hero_mobile_image.trim()
+      : null
+
+  const heroObjectPosition =
+    typeof p0Meta?.hero_object_position === "string" &&
+    p0Meta.hero_object_position.trim()
+      ? p0Meta.hero_object_position.trim()
+      : null
+
+  const heroKicker =
+    typeof p0Meta?.hero_kicker === "string" && p0Meta.hero_kicker.trim()
+      ? stripCatalogIdentifiers(p0Meta.hero_kicker)
+      : "COLLECTION I — NOCTURNE"
+
+  const heroSubtitle = heroOverlay.subtitle.includes("\n")
+    ? heroOverlay.subtitle
+    : cleanEditorialDescription(heroOverlay.subtitle, 110) ||
+      heroOverlay.subtitle
+
+  const heroCta =
+    typeof p0Meta?.hero_cta === "string" && p0Meta.hero_cta.trim()
+      ? stripCatalogIdentifiers(p0Meta.hero_cta)
+      : "SHOP THE GOWN"
 
   return (
     <div className="bg-[#FFFFFF] text-[#0A0A0A] w-full pb-4 space-y-4">
       {/* =====================================================================
-          SECTION 1 — EDGE-TO-EDGE FULL-BLEED MAIN HERO BANNER (px-0 max-w-none)
+          SECTION 1 — EDGE-TO-EDGE FULL-BLEED MAIN HERO BANNER (2:1 Desktop / 4:5 Mobile)
       ====================================================================== */}
-      <section className="w-full mt-0 mx-0 px-0 max-w-none">
-        <LocalizedClientLink
-          href={getProductHref(p0)}
-          aria-label={`Shop the Gown — ${getCleanTitle(
-            p0,
-            "ILLUSION Collection I Nocturne"
-          )}`}
-          className="group relative block w-full h-[78vh] lg:h-[86vh] min-h-[540px] overflow-hidden bg-neutral-900"
-        >
-          <Image
-            src={getSlotImage(products, 0)}
-            alt={getCleanTitle(p0, "ILLUSION — Collection I Nocturne")}
-            fill
-            priority
-            quality={90}
-            sizes="100vw"
-            className="object-cover object-top md:object-center"
-          />
-
-          {/* Mobile (<md) Bottom-Only Scrim */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-black/68 via-black/24 to-transparent md:hidden" />
-
-          {/* Desktop (>=md) Side Safe-Zone Scrim */}
-          <div
-            className={clx(
-              "pointer-events-none hidden md:block absolute inset-y-0 w-[48%]",
-              heroIsRight
-                ? "right-0 bg-gradient-to-l from-black/48 via-black/18 to-transparent"
-                : "left-0 bg-gradient-to-r from-black/48 via-black/18 to-transparent"
-            )}
-          />
-
-          <div
-            className={clx(
-              "absolute z-10 flex flex-col text-white",
-              "bottom-7 max-w-[80%] text-left items-start",
-              heroIsRight
-                ? "left-6 sm:left-10 md:left-auto md:right-14 lg:right-16 md:max-w-none md:text-right md:items-end"
-                : "left-6 sm:left-10 md:left-14 lg:left-16 md:max-w-none md:text-left md:items-start",
-              heroIsBottom
-                ? "md:top-auto md:bottom-14 lg:bottom-16"
-                : "md:bottom-auto md:top-14 lg:top-16"
-            )}
-          >
-            <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/85 mb-2.5">
-              COLLECTION I — NOCTURNE
-            </span>
-
-            <h1
-              style={{
-                fontFamily: "var(--font-editorial)",
-                fontSize: "clamp(24px, 2.4vw, 34px)",
-              }}
-              className="font-medium uppercase leading-[1.1] tracking-[0.04em] text-white whitespace-pre-line max-w-[260px] md:max-w-[250px] lg:max-w-[290px] xl:max-w-[320px]"
-            >
-              {heroOverlay.title}
-            </h1>
-
-            <p className="mt-3 text-[12px] leading-[1.45] text-white/85 whitespace-pre-line max-w-[245px] md:max-w-[225px] xl:max-w-[255px]">
-              {heroOverlay.subtitle}
-            </p>
-
-            <span className="mt-5 inline-block text-[11px] uppercase tracking-[0.18em] font-medium text-white underline underline-offset-[6px] decoration-white/85 group-hover:decoration-white">
-              Shop the Gown
-            </span>
-          </div>
-        </LocalizedClientLink>
-      </section>
+      <Hero
+        href={getProductHref(p0)}
+        desktopImage={heroDesktopImage}
+        mobileImage={heroMobileImage}
+        objectPosition={heroObjectPosition}
+        imageAlt={getCleanTitle(p0, "ILLUSION — Collection I Nocturne")}
+        kicker={heroKicker}
+        title={heroOverlay.title}
+        subtitle={heroSubtitle}
+        ctaLabel={heroCta}
+      />
 
       {/* =====================================================================
           SECTION 2 — DOUBLE BLOCK #1: PROPORTIONAL 8:5 CHECKERBOARD
