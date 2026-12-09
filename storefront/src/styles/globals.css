@@ -300,19 +300,23 @@
     .fwrd-checker-mat-inner {
       width: 100%;
       height: 100%;
-      padding: 6.5% 0 5.5%;
-      justify-content: space-between;
+      padding: 4% 0 3%;
+      justify-content: center;
     }
 
     .fwrd-checker-mat-portrait {
-      width: 68%;
+      width: 74%;
+      max-width: 74%;
+      margin-left: auto;
+      margin-right: auto;
       aspect-ratio: 4 / 5;
     }
 
     .fwrd-checker-mat-copy {
-      margin-top: 3.2%;
-      max-width: 82%;
-      padding: 0 4%;
+      margin-top: clamp(12px, 3cqw, 20px);
+      width: 76%;
+      max-width: 76%;
+      padding: 0;
     }
 
     .fwrd-checker-mat-title {

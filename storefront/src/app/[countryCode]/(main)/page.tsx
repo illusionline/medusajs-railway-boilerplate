@@ -226,7 +226,7 @@ function CheckerboardFullBleedHalf({
 /**
  * `#F5F5F5` Gallery Mat `4:5` Checkerboard Half with Container-Proportional (`cqw`) Zoom Scaling:
  * - Locked to `aspect-[4/5]` on >=768px (`containerType: "inline-size"`) so both halves form a true `8:5` row
- * - Inset dress portrait is always `68%` of the half-column width (no pixel cap!) with `cqw`-scaled copy underneath.
+ * - Inset dress portrait is `74%` of the half-column width with a tight centered caption stack directly underneath.
  */
 function CheckerboardGalleryMatHalf({
   href,
@@ -258,7 +258,7 @@ function CheckerboardGalleryMatHalf({
             alt={title}
             fill
             quality={88}
-            sizes="(max-width: 768px) 74vw, 34vw"
+            sizes="(max-width: 768px) 74vw, 37vw"
             className="object-cover object-center"
           />
           {secondaryImage && secondaryImage !== primaryImage && (
@@ -267,7 +267,7 @@ function CheckerboardGalleryMatHalf({
               alt={`${title} — Alternate View`}
               fill
               quality={88}
-              sizes="(max-width: 768px) 74vw, 34vw"
+              sizes="(max-width: 768px) 74vw, 37vw"
               className="object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-150"
             />
           )}

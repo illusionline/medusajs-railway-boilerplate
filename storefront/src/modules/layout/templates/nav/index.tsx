@@ -57,7 +57,7 @@ export default async function Nav() {
               <LocalizedClientLink
                 href="/store"
                 data-testid="nav-ready-to-wear-link"
-                className="flex items-center h-full text-[11px] uppercase tracking-[0.18em] text-white hover:opacity-75 transition-opacity"
+                className="flex items-center h-full text-[11px] uppercase tracking-[0.14em] text-white/90 hover:text-white transition-colors"
               >
                 Ready-to-Wear
               </LocalizedClientLink>
