@@ -33,7 +33,7 @@ export default async function Nav() {
           <p className="text-[10px] uppercase tracking-[0.16em] text-white/80 truncate text-left md:text-center flex-1 min-w-0">
             <span>COMPLIMENTARY UAE COURIER</span>
             <span className="mx-2.5 text-white/35">|</span>
-            <span>WORLDWIDE DHL EXPRESS (AED 99)</span>
+            <span>WORLDWIDE DHL EXPRESS ($25)</span>
           </p>
           <div className="flex items-center justify-end shrink-0 md:w-36 lg:w-44 h-full">
             <CurrencySwitcher variant="topbar" />
@@ -44,7 +44,7 @@ export default async function Nav() {
       {/* Main Brand Row (#000000 bg, h-[64px] desktop / h-[56px] mobile) */}
       <header className="relative bg-[#000000]">
         <div className="relative max-w-[1440px] mx-auto px-4 md:px-8 h-[56px] lg:h-[64px] flex items-center justify-between border-b border-white/15 lg:border-b-0">
-          {/* Left: Mobile Hamburger Menu / Desktop Balance Spacer */}
+          {/* Left: Mobile Hamburger Menu / Desktop READY-TO-WEAR Link */}
           <div className="flex items-center justify-start h-full z-10">
             <div className="lg:hidden h-full flex items-center">
               <SideMenu
@@ -53,7 +53,15 @@ export default async function Nav() {
                 currentLocale={currentLocale}
               />
             </div>
-            <div className="hidden lg:block w-24 shrink-0" aria-hidden="true" />
+            <div className="hidden lg:flex items-center h-full">
+              <LocalizedClientLink
+                href="/store"
+                data-testid="nav-ready-to-wear-link"
+                className="flex items-center h-full text-[11px] uppercase tracking-[0.18em] text-white hover:opacity-75 transition-opacity"
+              >
+                Ready-to-Wear
+              </LocalizedClientLink>
+            </div>
           </div>
 
           {/* Dead-Center: Official ILLUSION Vector Ring-Light Brand Mark */}

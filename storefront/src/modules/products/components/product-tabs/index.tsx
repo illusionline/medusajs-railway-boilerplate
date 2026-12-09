@@ -44,25 +44,13 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
         Hand-finished by ILLUSION with architectural seam construction and
         luxury eveningwear lining.
       </p>
-      <div className="grid grid-cols-2 gap-4 pt-1">
-        <div>
-          <span className="block text-[10px] uppercase tracking-[0.2em] text-[#0A0A0A]/45 mb-1">
-            Material
-          </span>
-          <p className="text-[#0A0A0A]">
-            {product.material ? product.material : "Couture Silk-Crepe Blend"}
-          </p>
-        </div>
-        <div>
-          <span className="block text-[10px] uppercase tracking-[0.2em] text-[#0A0A0A]/45 mb-1">
-            Origin
-          </span>
-          <p className="text-[#0A0A0A]">
-            {product.origin_country
-              ? product.origin_country.toUpperCase()
-              : "Dubai, UAE"}
-          </p>
-        </div>
+      <div className="pt-1">
+        <span className="block text-[10px] uppercase tracking-[0.2em] text-[#0A0A0A]/45 mb-1">
+          Material
+        </span>
+        <p className="text-[#0A0A0A]">
+          {product.material ? product.material : "Couture Silk-Crepe Blend"}
+        </p>
       </div>
     </div>
   )
@@ -82,7 +70,7 @@ const ShippingInfoTab = () => {
         <strong className="font-medium text-[#0A0A0A]">
           Processing Time:
         </strong>{" "}
-        All orders take 1–5 business days processing period depending on
+        Orders could take up to 1–5 business days processing period depending on
         availability.
       </p>
     </div>

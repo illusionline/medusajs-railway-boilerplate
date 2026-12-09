@@ -451,24 +451,29 @@ export default function ProductActions({
         <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#0A0A0A]/55 pt-1">
           <span>Complimentary UAE Courier</span>
           <span>|</span>
-          <span>DHL Express Worldwide (AED 99)</span>
+          <span>DHL Express Worldwide ($25)</span>
         </div>
       </div>
 
-      {/* 5. Product ID & Editorial Description Block */}
-      {(productIdLine || bodyLines) && (
+      {/* 5. Editorial Description & Product ID Block (Product ID placed below bullets) */}
+      {(bodyLines || productIdLine) && (
         <div
           className="mt-8 pt-7 border-t border-[#EAEAEA]"
           data-testid="product-description"
         >
-          {productIdLine && (
-            <p className="text-[11px] uppercase tracking-[0.12em] text-[#0A0A0A]/65 mb-3.5 font-medium">
-              {productIdLine}
-            </p>
-          )}
           {bodyLines && (
             <p className="text-xs leading-[1.7] text-[#0A0A0A]/80 whitespace-pre-line font-normal">
               {bodyLines}
+            </p>
+          )}
+          {productIdLine && (
+            <p
+              className={clx(
+                "text-[11px] uppercase tracking-[0.12em] text-[#555555] font-medium",
+                bodyLines ? "mt-5" : ""
+              )}
+            >
+              {productIdLine}
             </p>
           )}
         </div>

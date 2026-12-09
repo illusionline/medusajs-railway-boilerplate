@@ -61,7 +61,7 @@ export default function ClientCarePage() {
                     </li>
                   </ul>
                   <p className="text-xs text-[#0A0A0A]/55">
-                    Processing Time: All orders take 1–5 business days
+                    Processing Time: Orders could take up to 1–5 business days
                     processing period depending on availability.
                   </p>
                 </div>

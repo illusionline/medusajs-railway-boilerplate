@@ -21,7 +21,7 @@ const POLICIES: Record<string, PolicyEntry> = {
       {
         heading: "1. Order Processing & Confirmation",
         paragraphs: [
-          "All orders take 1–5 business days processing period depending on availability prior to courier dispatch.",
+          "Orders could take up to 1–5 business days processing period depending on availability prior to courier dispatch.",
           "Because garment preparation and quality inspection begin upon order confirmation, orders cannot be modified once dispatched.",
         ],
       },
@@ -42,7 +42,7 @@ const POLICIES: Record<string, PolicyEntry> = {
       {
         heading: "1. UAE Courier & Worldwide DHL Express",
         paragraphs: [
-          "ILLUSIONLINE provides Complimentary Courier Delivery across the United Arab Emirates (1–2 business days within the UAE & GCC) and Worldwide DHL Express shipping at a flat rate of AED 99 (2–5 business days internationally). All orders take 1–5 business days processing period depending on availability.",
+          "ILLUSIONLINE provides Complimentary Courier Delivery across the United Arab Emirates (1–2 business days within the UAE & GCC) and Worldwide DHL Express shipping at a flat rate of $25 (2–5 business days internationally). Orders could take up to 1–5 business days processing period depending on availability.",
         ],
       },
       {

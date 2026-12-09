@@ -598,7 +598,7 @@ const CurrencySwitcher: React.FC<CurrencySwitcherProps> = ({
                     <p className="text-[11px] font-bold text-[#111111] leading-snug">
                       {draftShipTo === "AE"
                         ? "COMPLIMENTARY Courier Delivery across the United Arab Emirates"
-                        : "Express Worldwide Shipping via DHL Express (AED 99 Flat Rate)"}
+                        : "Express Worldwide Shipping via DHL Express ($25 Flat Rate)"}
                     </p>
                   </div>
 

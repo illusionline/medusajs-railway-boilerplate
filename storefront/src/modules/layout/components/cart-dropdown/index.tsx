@@ -254,7 +254,7 @@ const CartDropdown = ({
                         </div>
 
                         <p className="text-[11px] text-[#0A0A0A]/55 leading-relaxed">
-                          Complimentary UAE Courier · Worldwide DHL Express (AED 99).
+                          Complimentary UAE Courier · Worldwide DHL Express ($25).
                         </p>
 
                         <div className="grid grid-cols-1 gap-2.5 pt-1">

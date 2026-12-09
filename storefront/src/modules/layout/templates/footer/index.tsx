@@ -10,7 +10,7 @@ export default async function Footer() {
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] text-white/75">
           <span>COMPLIMENTARY UAE COURIER DELIVERY</span>
           <span className="hidden sm:inline text-white/30">|</span>
-          <span>WORLDWIDE DHL EXPRESS SHIPPING (AED 99)</span>
+          <span>WORLDWIDE DHL EXPRESS SHIPPING ($25)</span>
           <span className="hidden sm:inline text-white/30">|</span>
           <span>ARCHITECTURAL READY-TO-WEAR EVENINGWEAR</span>
         </div>
