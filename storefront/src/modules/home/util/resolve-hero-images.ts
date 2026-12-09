@@ -13,7 +13,7 @@ const DEFAULT_EDITORIAL_FALLBACK = "/images/hero-editorial.jpg"
 const DEFAULT_HERO_KICKER = "COLLECTION I — NOCTURNE"
 const DEFAULT_HERO_TITLE = "ARCHITECTURAL\nEVENINGWEAR"
 const DEFAULT_HERO_SUBTITLE =
-  "Crafted in standard atelier sizing\nand bespoke made-to-measure."
+  "Sculpted evening silhouettes crafted\nwith architectural precision."
 const DEFAULT_HERO_CTA = "SHOP THE GOWN"
 
 const IMAGE_EXT_REGEX = /\.(webp|jpg|jpeg|png)$/i

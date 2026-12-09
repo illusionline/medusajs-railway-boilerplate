@@ -44,7 +44,7 @@ export default async function Nav() {
       {/* Main Brand Row (#000000 bg, h-[64px] desktop / h-[56px] mobile) */}
       <header className="relative bg-[#000000]">
         <div className="relative max-w-[1440px] mx-auto px-4 md:px-8 h-[56px] lg:h-[64px] flex items-center justify-between border-b border-white/15 lg:border-b-0">
-          {/* Left: Desktop ATELIER BESPOKE / Mobile Hamburger Menu */}
+          {/* Left: Mobile Hamburger Menu / Desktop Balance Spacer */}
           <div className="flex items-center justify-start h-full z-10">
             <div className="lg:hidden h-full flex items-center">
               <SideMenu
@@ -53,14 +53,7 @@ export default async function Nav() {
                 currentLocale={currentLocale}
               />
             </div>
-            <div className="hidden lg:flex items-center h-full">
-              <LocalizedClientLink
-                href="/store?filter=made-to-measure"
-                className="text-[11px] uppercase tracking-[0.14em] text-white/85 hover:text-white transition-colors"
-              >
-                Atelier Bespoke
-              </LocalizedClientLink>
-            </div>
+            <div className="hidden lg:block w-24 shrink-0" aria-hidden="true" />
           </div>
 
           {/* Dead-Center: Official ILLUSION Vector Ring-Light Brand Mark */}

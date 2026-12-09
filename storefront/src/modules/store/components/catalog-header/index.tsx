@@ -1,11 +1,9 @@
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import SizeGuideDrawerTrigger from "@modules/products/components/size-guide-drawer"
 
 type CatalogHeaderProps = {
   title: string
   description: string
-  isMadeToMeasure?: boolean
   titleTestId?: string
   subcategories?: HttpTypes.StoreProductCategory[] | null
 }
@@ -13,7 +11,6 @@ type CatalogHeaderProps = {
 export default function CatalogHeader({
   title,
   description,
-  isMadeToMeasure = false,
   titleTestId = "store-page-title",
   subcategories,
 }: CatalogHeaderProps) {
@@ -34,16 +31,6 @@ export default function CatalogHeader({
         <p className="mt-3.5 max-w-[600px] mx-auto text-[12px] leading-[1.65] text-[#4A4A4A] text-center">
           {description}
         </p>
-      )}
-
-      {isMadeToMeasure && (
-        <div className="mt-3.5">
-          <SizeGuideDrawerTrigger
-            label="View Measurement Guide"
-            data-testid="catalog-size-guide-trigger"
-            className="inline-block text-[11px] uppercase tracking-[0.14em] text-[#0A0A0A] underline underline-offset-4 hover:opacity-65 transition-opacity focus:outline-none"
-          />
-        </div>
       )}
 
       {validSubcategories.length > 0 && (

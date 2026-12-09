@@ -7,14 +7,14 @@ const EmptyCartMessage = () => {
       data-testid="empty-cart-message"
     >
       <span className="text-[11px] uppercase tracking-[0.28em] text-[#0A0A0A]/50 mb-3">
-        ILLUSIONLINE ATELIER
+        ILLUSION
       </span>
       <h1 className="font-display text-4xl small:text-5xl font-light tracking-wide text-[#0A0A0A]">
         Your Shopping Bag is Empty
       </h1>
       <p className="text-sm text-[#0A0A0A]/65 mt-4 mb-8 max-w-md leading-relaxed">
-        Discover our architectural eveningwear silhouettes, available in
-        ready-to-wear sizes and bespoke made-to-measure tailoring.
+        Discover our architectural eveningwear silhouettes, crafted in standard
+        ready-to-wear sizing.
       </p>
       <LocalizedClientLink
         href="/store"

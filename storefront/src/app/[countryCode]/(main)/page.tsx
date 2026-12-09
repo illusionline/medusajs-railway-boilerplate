@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     absolute: "ILLUSION — Official Online Atelier | illusionline.com",
   },
   description:
-    "ILLUSION (@illusion.line) — Official Online Atelier at illusionline.com. Architectural Eveningwear in Ready-to-Wear & Bespoke Made-to-Measure.",
+    "ILLUSION (@illusion.line) — Official Online Store at illusionline.com. Architectural Ready-to-Wear Eveningwear.",
 }
 
 const FALLBACK_EDITORIAL_IMAGE = "/images/hero-editorial.jpg"
@@ -326,10 +326,10 @@ export default async function Home(props: {
     defaultPosition: "top-left",
   })
 
-  const mtmOverlay = resolveEditorialOverlay(p4, {
-    title: "BESPOKE\nPROPORTIONS",
+  const silhouetteOverlay = resolveEditorialOverlay(p4, {
+    title: "ARCHITECTURAL\nDRAPERY",
     subtitle:
-      "Tailored in our atelier to your exact\nproportions or standard sizing.",
+      "Precision internal structure balanced\nwith fluid floor-length movement.",
     defaultPosition: "top-left",
   })
 
@@ -342,9 +342,9 @@ export default async function Home(props: {
         (p4.metadata as Record<string, unknown>).editorial_subtitle
       ).trim()
     )
-  const mtmSubtitle = p4HasExplicitSubtitle
-    ? mtmOverlay.subtitle
-    : "Tailored in our atelier to your exact\nproportions or standard sizing."
+  const silhouetteSubtitle = p4HasExplicitSubtitle
+    ? silhouetteOverlay.subtitle
+    : "Precision internal structure balanced\nwith fluid floor-length movement."
 
   // New Arrivals (4-Up Portrait Row)
   const newArrivalProducts: HttpTypes.StoreProduct[] =
@@ -399,7 +399,7 @@ export default async function Home(props: {
       product: p6,
       image: getSlotImage(products, 6),
       fallbackCopy:
-        "Sculpted nocturnal lines crafted in standard and bespoke proportions.",
+        "Sculpted nocturnal lines crafted with precision structure and fluid movement.",
       cta: "Shop the Edit",
     },
     {
@@ -476,7 +476,7 @@ export default async function Home(props: {
             title={getCleanTitle(p3, "MODERN COUTURE")}
             caption={getCleanCaption(
               p3,
-              "Refined drapery and couture hand-finishing conceived in our Dubai atelier."
+              "Refined drapery and couture hand-finishing conceived in Dubai."
             )}
             className="order-2 md:order-1"
           />
@@ -484,12 +484,12 @@ export default async function Home(props: {
           <CheckerboardFullBleedHalf
             href={getProductHref(p4)}
             imageSrc={getSlotImage(products, 4)}
-            imageAlt={getCleanTitle(p4, "ILLUSION Made-to-Measure")}
-            kicker="MADE-TO-MEASURE PRECISION"
-            title={mtmOverlay.title}
-            subtitle={mtmSubtitle}
+            imageAlt={getCleanTitle(p4, "ILLUSION Evening Silhouettes")}
+            kicker="EVENING SILHOUETTES"
+            title={silhouetteOverlay.title}
+            subtitle={silhouetteSubtitle}
             ctaLabel="Discover the Gown"
-            position={mtmOverlay.position}
+            position={silhouetteOverlay.position}
             className="order-1 md:order-2"
           />
         </div>

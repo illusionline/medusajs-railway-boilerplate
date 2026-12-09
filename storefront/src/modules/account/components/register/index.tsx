@@ -24,8 +24,8 @@ const Register = ({ setCurrentView }: Props) => {
         Create Client Profile
       </h1>
       <p className="text-center text-xs leading-relaxed text-[#0A0A0A]/65 mb-6">
-        Register with ILLUSIONLINE to manage bespoke commissions, saved delivery
-        addresses, and private orders.
+        Register with ILLUSION to manage saved delivery addresses and order
+        history.
       </p>
       <form className="w-full flex flex-col" action={formAction}>
         <div className="flex flex-col w-full gap-y-2">

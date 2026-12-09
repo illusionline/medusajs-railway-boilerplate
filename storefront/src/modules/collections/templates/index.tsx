@@ -28,8 +28,7 @@ export default function CollectionTemplate({
   const pageNumber = page ? Math.max(1, parseInt(page, 10) || 1) : 1
   const sort = normalizeSortOption(sortBy)
 
-  const { title, description, isMadeToMeasure } =
-    resolveCollectionEditorialHeader(collection)
+  const { title, description } = resolveCollectionEditorialHeader(collection)
 
   return (
     <div
@@ -40,7 +39,6 @@ export default function CollectionTemplate({
       <CatalogHeader
         title={title}
         description={description}
-        isMadeToMeasure={isMadeToMeasure}
         titleTestId="collection-page-title"
       />
 

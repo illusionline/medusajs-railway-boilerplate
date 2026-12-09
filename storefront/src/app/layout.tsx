@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     template: "%s | ILLUSION — Official Online Atelier | illusionline.com",
   },
   description:
-    "ILLUSION (@illusion.line) — Official Online Atelier at illusionline.com. Architectural Eveningwear in Ready-to-Wear & Bespoke Made-to-Measure.",
+    "ILLUSION (@illusion.line) — Official Online Store at illusionline.com. Architectural Ready-to-Wear Eveningwear.",
   icons: {
     icon: [
       { url: "/favicon-80.png?v=3", sizes: "80x80", type: "image/png" },

@@ -8,7 +8,7 @@ import { HttpTypes } from "@medusajs/types"
  */
 
 /* ============================================================================
-   1. SIZE (2×4 Grid — 32..46, No Made-to-Measure Button)
+   1. SIZE (2×4 Grid — 32..46)
 ============================================================================ */
 export const FILTER_SIZE_OPTIONS = [
   "32",
@@ -248,17 +248,6 @@ function collectProductVariantTokens(product: HttpTypes.StoreProduct): string[] 
     }
   }
   return tokens
-}
-
-export function isMadeToMeasureProduct(product: HttpTypes.StoreProduct): boolean {
-  const tokens = collectProductVariantTokens(product)
-  return tokens.some(
-    (t) =>
-      t.includes("custom") ||
-      t.includes("made-to-measure") ||
-      t.includes("made to measure") ||
-      t.includes("bespoke")
-  )
 }
 
 export function matchesSizeSection(

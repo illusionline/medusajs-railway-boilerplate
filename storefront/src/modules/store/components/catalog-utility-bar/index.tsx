@@ -441,7 +441,7 @@ export default function CatalogUtilityBar({
 
                   {/* Scrollable Filter Sections */}
                   <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 divide-y divide-[#EAEAEA]">
-                    {/* 1. SIZE (2×4 Grid: 32..46, Zero Made-to-Measure Button) */}
+                    {/* 1. SIZE (2×4 Grid: 32..46) */}
                     <section className="pb-5">
                       <FilterSectionHeader
                         title="Size"

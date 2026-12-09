@@ -25,12 +25,6 @@ export const PRIMARY_NAV_LINKS: PrimaryNavItem[] = [
     testId: "nav-noir-edit-link",
   },
   {
-    label: "Made-to-Measure",
-    href: "/store?filter=made-to-measure",
-    filterKey: "made-to-measure",
-    testId: "nav-made-to-measure-link",
-  },
-  {
     label: "All Dresses",
     href: "/store",
     filterKey: null,
@@ -50,9 +44,8 @@ export const SIDE_MENU_LINKS: SideMenuItem[] = [
   },
   { name: "Evening Gowns", href: "/store?filter=evening-gowns" },
   { name: "Noir Edit", href: "/store?filter=noir-edit" },
-  { name: "Made-to-Measure", href: "/store?filter=made-to-measure" },
   { name: "All Dresses", href: "/store" },
-  { name: "Measurement Guide", href: "/client-care#made-to-measure" },
+  { name: "Measurement Guide", href: "/client-care#sizing" },
   { name: "Account", href: "/account" },
   { name: "Shopping Bag", href: "/cart" },
 ]

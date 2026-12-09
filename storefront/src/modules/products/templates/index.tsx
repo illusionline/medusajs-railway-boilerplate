@@ -32,7 +32,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
 
   return (
     <div className="bg-white text-[#0A0A0A]">
-      {/* 2-Column Bespoke Luxury Product Layout */}
+      {/* 2-Column Luxury Product Layout */}
       <div
         className="w-full max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-[58%_42%] large:grid-cols-[60%_40%] items-start border-b border-[#E5E5E5]"
         data-testid="product-container"

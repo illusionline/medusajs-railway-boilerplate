@@ -44,7 +44,7 @@ const StoreTemplate = ({
   const pageNumber = page ? Math.max(1, parseInt(page, 10) || 1) : 1
   const sort = normalizeSortOption(sortBy)
 
-  const { title, description, isMadeToMeasure } = resolveStoreEditorialHeader({
+  const { title, description } = resolveStoreEditorialHeader({
     filter,
     collectionTitle,
     collectionDescription,
@@ -66,7 +66,6 @@ const StoreTemplate = ({
       <CatalogHeader
         title={title}
         description={description}
-        isMadeToMeasure={isMadeToMeasure}
         titleTestId="store-page-title"
       />
 

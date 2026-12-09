@@ -5,14 +5,14 @@ import SizeGuideDrawerTrigger from "@modules/products/components/size-guide-draw
 export default async function Footer() {
   return (
     <footer className="bg-[#000000] text-white border-t border-white/15 w-full">
-      {/* Top Dispatch & Atelier Notice Strip */}
+      {/* Top Dispatch & Shipping Notice Strip */}
       <div className="border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] text-white/75">
           <span>COMPLIMENTARY UAE COURIER DELIVERY</span>
           <span className="hidden sm:inline text-white/30">|</span>
           <span>WORLDWIDE DHL EXPRESS SHIPPING (AED 99)</span>
           <span className="hidden sm:inline text-white/30">|</span>
-          <span>READY-TO-WEAR &amp; MADE-TO-MEASURE ATELIER</span>
+          <span>ARCHITECTURAL READY-TO-WEAR EVENINGWEAR</span>
         </div>
       </div>
 
@@ -23,15 +23,14 @@ export default async function Footer() {
           <div className="md:col-span-5 flex flex-col gap-y-4 max-w-sm">
             <LocalizedClientLink
               href="/"
-              aria-label="ILLUSION — Official Online Atelier"
+              aria-label="ILLUSION — Official Online Store"
               className="w-fit inline-flex items-center focus:outline-none"
             >
               <IllusionLogo height={28} />
             </LocalizedClientLink>
             <p className="text-xs leading-relaxed text-white/65 pt-1">
-              Architectural eveningwear conceived in sculptural silhouettes.
-              Crafted in our Dubai atelier in standard sizing and individual
-              made-to-measure commissions.
+              Architectural eveningwear conceived in sculptural silhouettes and
+              crafted in luxury ready-to-wear sizing.
             </p>
             <div className="pt-2 flex flex-col gap-y-1">
               <span className="text-[10px] uppercase tracking-[0.16em] text-white/45">
@@ -74,14 +73,6 @@ export default async function Footer() {
                   className="hover:text-white transition-colors"
                 >
                   Noir Edit
-                </LocalizedClientLink>
-              </li>
-              <li>
-                <LocalizedClientLink
-                  href="/store?filter=made-to-measure"
-                  className="hover:text-white transition-colors"
-                >
-                  Made-to-Measure
                 </LocalizedClientLink>
               </li>
               <li>

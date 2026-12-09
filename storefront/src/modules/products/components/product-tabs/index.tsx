@@ -10,11 +10,11 @@ type ProductTabsProps = {
 const ProductTabs = ({ product }: ProductTabsProps) => {
   const tabs = [
     {
-      label: "Composition & Atelier Details",
+      label: "Composition & Details",
       component: <ProductInfoTab product={product} />,
     },
     {
-      label: "Worldwide DHL Express & Bespoke Care",
+      label: "Worldwide DHL Express & Delivery",
       component: <ShippingInfoTab />,
     },
   ]
@@ -41,8 +41,8 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
   return (
     <div className="text-xs text-[#0A0A0A]/75 py-5 space-y-4 leading-relaxed">
       <p>
-        Hand-finished in the ILLUSION atelier with architectural seam
-        construction and luxury eveningwear lining.
+        Hand-finished by ILLUSION with architectural seam construction and
+        luxury eveningwear lining.
       </p>
       <div className="grid grid-cols-2 gap-4 pt-1">
         <div>
@@ -60,7 +60,7 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
           <p className="text-[#0A0A0A]">
             {product.origin_country
               ? product.origin_country.toUpperCase()
-              : "ILLUSION Atelier"}
+              : "Dubai, UAE"}
           </p>
         </div>
       </div>
@@ -75,15 +75,15 @@ const ShippingInfoTab = () => {
         <strong className="font-medium text-[#0A0A0A]">
           Worldwide DHL Express:
         </strong>{" "}
-        Insured door-to-door delivery in 1–2 business days within the UAE &amp;
-        GCC, and 2–5 business days internationally.
+        1–2 business days within the UAE &amp; GCC, and 2–5 business days
+        internationally.
       </p>
       <p>
         <strong className="font-medium text-[#0A0A0A]">
-          Made-to-Measure Commissions:
+          Processing Time:
         </strong>{" "}
-        Individually drafted to your submitted measurements within 10–14
-        business days, with complimentary minor tailoring adjustments included.
+        All orders take 1–5 business days processing period depending on
+        availability.
       </p>
     </div>
   )

@@ -23,7 +23,7 @@ export default function Hero({
   imageAlt = "ILLUSION — Collection I Nocturne",
   kicker = "COLLECTION I — NOCTURNE",
   title = "ARCHITECTURAL\nEVENINGWEAR",
-  subtitle = "Crafted in standard atelier sizing\nand bespoke made-to-measure.",
+  subtitle = "Sculpted evening silhouettes crafted\nwith architectural precision.",
   ctaLabel = "SHOP THE GOWN",
 }: HeroProps) {
   const cleanDesktopSrc = desktopImage?.trim() || DEFAULT_HERO_IMAGE

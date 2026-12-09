@@ -31,8 +31,7 @@ export default function CategoryTemplate({
 
   if (!category || !countryCode) notFound()
 
-  const { title, description, isMadeToMeasure } =
-    resolveCategoryEditorialHeader(category)
+  const { title, description } = resolveCategoryEditorialHeader(category)
 
   return (
     <div
@@ -43,7 +42,6 @@ export default function CategoryTemplate({
       <CatalogHeader
         title={title}
         description={description}
-        isMadeToMeasure={isMadeToMeasure}
         titleTestId="category-page-title"
         subcategories={category.category_children}
       />

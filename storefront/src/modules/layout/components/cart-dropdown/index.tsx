@@ -290,14 +290,14 @@ const CartDropdown = ({
                   ) : (
                     <div className="flex-1 flex flex-col items-center justify-center px-8 text-center">
                       <span className="text-[10px] uppercase tracking-[0.22em] text-[#0A0A0A]/45 mb-3">
-                        ILLUSIONLINE
+                        ILLUSION
                       </span>
                       <p className="font-editorial text-lg uppercase tracking-[0.08em] font-medium text-[#0A0A0A] mb-2">
                         Your Shopping Bag is Empty
                       </p>
                       <p className="text-xs text-[#0A0A0A]/60 leading-relaxed max-w-[260px] mb-8">
-                        Explore architectural eveningwear in ready-to-wear and
-                        bespoke made-to-measure silhouettes.
+                        Explore our architectural eveningwear collection in
+                        standard ready-to-wear sizing.
                       </p>
                       <LocalizedClientLink
                         href="/store"

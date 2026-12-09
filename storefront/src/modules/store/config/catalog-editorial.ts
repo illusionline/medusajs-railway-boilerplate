@@ -26,32 +26,27 @@ export const CURATED_EDITORIAL_HEADERS: Record<string, EditorialCopyEntry> = {
   all: {
     title: "ALL DRESSES",
     description:
-      "Discover the complete ILLUSION eveningwear archive — sculptural corsetry, floor-sweeping silhouettes, and nocturnal couture conceived in our Dubai atelier. Every gown is offered in standard atelier sizing and bespoke Made-to-Measure tailoring.",
+      "Discover the complete ILLUSION eveningwear archive — sculptural corsetry, floor-sweeping silhouettes, and nocturnal couture crafted in standard ready-to-wear sizing.",
   },
   "all-dresses": {
     title: "ALL DRESSES",
     description:
-      "Discover the complete ILLUSION eveningwear archive — sculptural corsetry, floor-sweeping silhouettes, and nocturnal couture conceived in our Dubai atelier. Every gown is offered in standard atelier sizing and bespoke Made-to-Measure tailoring.",
+      "Discover the complete ILLUSION eveningwear archive — sculptural corsetry, floor-sweeping silhouettes, and nocturnal couture crafted in standard ready-to-wear sizing.",
   },
   "new-arrivals": {
     title: "NEW ARRIVALS",
     description:
-      "Newly unveiled architectural eveningwear from our latest atelier release. Engineered with internal corsetry, luminous hand-finishing, and fluid floor-length drape in both standard sizing and bespoke Made-to-Measure proportions.",
+      "Newly unveiled architectural eveningwear from our latest seasonal release. Engineered with internal corsetry, luminous hand-finishing, and fluid floor-length drape.",
   },
   "evening-gowns": {
     title: "EVENING GOWNS",
     description:
-      "Floor-sweeping evening silhouettes defined by precision boning, sculpted waistlines, and dramatic movement. Crafted for black-tie galas, formal soirées, and red-carpet entrances in standard and bespoke measurements.",
+      "Floor-sweeping evening silhouettes defined by precision boning, sculpted waistlines, and dramatic movement. Crafted for black-tie galas, formal soirées, and red-carpet entrances.",
   },
   "noir-edit": {
     title: "NOIR EDIT",
     description:
-      "An uncompromising study in pure monochrome black and nocturnal shadow. Architectural corsetry, sheer illusion panelling, and jet-black couture drapery tailored to command every room.",
-  },
-  "made-to-measure": {
-    title: "MADE-TO-MEASURE",
-    description:
-      "Commission any ILLUSION silhouette to your exact bust, waist, hip, height, and hollow-to-hem proportions. Individually pattern-cut and hand-finished by our couturiers for an uncompromising bespoke fit.",
+      "An uncompromising study in pure monochrome black and nocturnal shadow. Architectural corsetry, sheer illusion panelling, and jet-black couture drapery cut to command every room.",
   },
 }
 
@@ -79,7 +74,6 @@ export function resolveStoreEditorialHeader({
 }): {
   title: string
   description: string
-  isMadeToMeasure: boolean
 } {
   if (searchQuery && searchQuery.trim()) {
     const cleanQ =
@@ -87,8 +81,7 @@ export function resolveStoreEditorialHeader({
     return {
       title: `SEARCH: "${cleanQ}"`,
       description:
-        "Showing matching architectural eveningwear silhouettes from the ILLUSION online atelier. Every gown is available in standard atelier sizing and bespoke Made-to-Measure tailoring.",
-      isMadeToMeasure: false,
+        "Showing matching architectural eveningwear silhouettes from the ILLUSION collection.",
     }
   }
 
@@ -99,7 +92,6 @@ export function resolveStoreEditorialHeader({
     return {
       title: entry.title,
       description: entry.description,
-      isMadeToMeasure: normalizedKey === "made-to-measure",
     }
   }
 
@@ -111,8 +103,7 @@ export function resolveStoreEditorialHeader({
       title: cleanTitle,
       description:
         cleanDesc ||
-        `Explore the ${cleanTitle} edit from ILLUSION — architectural eveningwear crafted with structured corsetry and fluid couture drape, available in standard sizing and bespoke Made-to-Measure.`,
-      isMadeToMeasure: normalizedKey === "made-to-measure",
+        `Explore the ${cleanTitle} edit from ILLUSION — architectural eveningwear crafted with structured corsetry and fluid couture drape.`,
     }
   }
 
@@ -123,15 +114,13 @@ export function resolveStoreEditorialHeader({
       title: cleanTitle,
       description:
         cleanDesc ||
-        `Explore ${cleanTitle} by ILLUSION — sculptural eveningwear engineered for poised silhouettes and effortless movement, offered in standard atelier sizes and bespoke Made-to-Measure.`,
-      isMadeToMeasure: normalizedKey === "made-to-measure",
+        `Explore ${cleanTitle} by ILLUSION — sculptural eveningwear engineered for poised silhouettes and effortless movement.`,
     }
   }
 
   return {
     title: CURATED_EDITORIAL_HEADERS.all.title,
     description: CURATED_EDITORIAL_HEADERS.all.description,
-    isMadeToMeasure: false,
   }
 }
 
@@ -140,7 +129,6 @@ export function resolveCollectionEditorialHeader(
 ): {
   title: string
   description: string
-  isMadeToMeasure: boolean
 } {
   const handleKey = (collection.handle || "").trim().toLowerCase()
   const cleanTitle =
@@ -160,7 +148,6 @@ export function resolveCollectionEditorialHeader(
     return {
       title: cleanTitle,
       description: cleanMetaDesc,
-      isMadeToMeasure: handleKey === "made-to-measure",
     }
   }
 
@@ -168,14 +155,12 @@ export function resolveCollectionEditorialHeader(
     return {
       title: cleanTitle,
       description: CURATED_EDITORIAL_HEADERS[handleKey].description,
-      isMadeToMeasure: handleKey === "made-to-measure",
     }
   }
 
   return {
     title: cleanTitle,
-    description: `Explore the ${cleanTitle} capsule from ILLUSION — architectural eveningwear crafted with structured corsetry and fluid couture drape, available in standard sizing and bespoke Made-to-Measure.`,
-    isMadeToMeasure: handleKey === "made-to-measure",
+    description: `Explore the ${cleanTitle} capsule from ILLUSION — architectural eveningwear crafted with structured corsetry and fluid couture drape.`,
   }
 }
 
@@ -184,7 +169,6 @@ export function resolveCategoryEditorialHeader(
 ): {
   title: string
   description: string
-  isMadeToMeasure: boolean
 } {
   const handleKey = (category.handle || "").trim().toLowerCase()
   const cleanTitle =
@@ -195,7 +179,6 @@ export function resolveCategoryEditorialHeader(
     return {
       title: cleanTitle,
       description: cleanDesc,
-      isMadeToMeasure: handleKey === "made-to-measure",
     }
   }
 
@@ -203,13 +186,11 @@ export function resolveCategoryEditorialHeader(
     return {
       title: cleanTitle,
       description: CURATED_EDITORIAL_HEADERS[handleKey].description,
-      isMadeToMeasure: handleKey === "made-to-measure",
     }
   }
 
   return {
     title: cleanTitle,
-    description: `Explore ${cleanTitle} by ILLUSION — sculptural eveningwear engineered for poised silhouettes and effortless movement, offered in standard atelier sizes and bespoke Made-to-Measure.`,
-    isMadeToMeasure: handleKey === "made-to-measure",
+    description: `Explore ${cleanTitle} by ILLUSION — sculptural eveningwear engineered for poised silhouettes and effortless movement.`,
   }
 }

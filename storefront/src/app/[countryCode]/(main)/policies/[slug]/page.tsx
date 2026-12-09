@@ -14,27 +14,21 @@ type PolicyEntry = {
 
 const POLICIES: Record<string, PolicyEntry> = {
   "refund-policy": {
-    kicker: "ATELIER POLICY",
+    kicker: "CLIENT POLICY",
     title: "Refund & Returns Policy",
     updated: "Updated for 2026 Season",
     sections: [
       {
-        heading: "1. Atelier Production & Order Finality",
+        heading: "1. Order Processing & Confirmation",
         paragraphs: [
-          "Standard/Made-to-Order and Made-to-Measure garments are individually cut and finished in our Dubai atelier and require up to 6–8 weeks production unless explicitly marked Ready-to-Ship.",
-          "Because fabric cutting and pattern preparation begin upon order confirmation, orders cannot be cancelled or modified once placed.",
+          "All orders take 1–5 business days processing period depending on availability prior to courier dispatch.",
+          "Because garment preparation and quality inspection begin upon order confirmation, orders cannot be modified once dispatched.",
         ],
       },
       {
-        heading: "2. Made-to-Measure Commissions (Final Sale)",
+        heading: "2. Return & Store Credit Eligibility",
         paragraphs: [
-          "All Made-to-Measure / Custom-proportioned garments crafted to client-submitted bust, waist, hip, hollow-to-hem, or height specifications are strictly final sale and are not eligible for return, refund, or exchange.",
-        ],
-      },
-      {
-        heading: "3. Standard-Size Store Credit Eligibility",
-        paragraphs: [
-          "Eligible unworn, unaltered standard-size garments with original atelier security tags intact may be requested for return within 7 days of delivery for ILLUSIONLINE Store Credit only (excluding shipping and duties).",
+          "Eligible unworn, unaltered garments in their original condition with all security tags intact may be requested for return within 7 days of delivery for ILLUSIONLINE Store Credit only (excluding shipping and duties).",
           "To initiate a return authorization request, contact support@illusionline.com with your Order Confirmation number.",
         ],
       },
@@ -48,7 +42,7 @@ const POLICIES: Record<string, PolicyEntry> = {
       {
         heading: "1. UAE Courier & Worldwide DHL Express",
         paragraphs: [
-          "ILLUSIONLINE provides Complimentary Courier Delivery across the United Arab Emirates (1–2 business days from dispatch) and insured Worldwide DHL Express shipping at a flat rate of AED 99 (2–5 business days from dispatch).",
+          "ILLUSIONLINE provides Complimentary Courier Delivery across the United Arab Emirates (1–2 business days within the UAE & GCC) and Worldwide DHL Express shipping at a flat rate of AED 99 (2–5 business days internationally). All orders take 1–5 business days processing period depending on availability.",
         ],
       },
       {
@@ -68,13 +62,13 @@ const POLICIES: Record<string, PolicyEntry> = {
       {
         heading: "1. Currency of Settlement (AED)",
         paragraphs: [
-          "All transactions on ILLUSIONLINE are processed and settled strictly in United Arab Emirates Dirhams (AED). Any foreign currency figures displayed on the storefront (including USD, EUR, GBP, SAR, KWD, QAR, or IRT) are approximate informational estimates only.",
+          "All transactions on ILLUSIONLINE are processed and settled strictly in United Arab Emirates Dirhams (AED). Any foreign currency figures displayed on the storefront (including USD, EUR, GBP, AUD, CAD, SAR, KWD, QAR, or IRT) are informational conversions only.",
         ],
       },
       {
-        heading: "2. Bespoke Specification Accuracy",
+        heading: "2. Sizing & Fit Selection",
         paragraphs: [
-          "Clients commissioning Made-to-Measure garments are responsible for verifying the accuracy of submitted measurements (in centimetres) prior to checkout. Complimentary minor atelier tailoring adjustments are available upon inquiry via support@illusionline.com.",
+          "Clients are encouraged to consult the Size Guide on each product page prior to placing an order. For personal sizing assistance, contact support@illusionline.com.",
         ],
       },
       {
@@ -91,9 +85,9 @@ const POLICIES: Record<string, PolicyEntry> = {
     updated: "Updated for 2026 Season",
     sections: [
       {
-        heading: "1. Client Information & Bespoke Records",
+        heading: "1. Client Information",
         paragraphs: [
-          "We collect only the personal information required to craft, fulfill, and support your order—including contact details, delivery addresses, and bespoke tailoring measurements.",
+          "We collect only the personal information required to process, fulfill, and support your order—including contact details and delivery addresses.",
         ],
       },
       {
@@ -124,7 +118,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
   return {
     title: policy.title,
-    description: `${policy.title} — ILLUSIONLINE Architectural Eveningwear.`,
+    description: `${policy.title} — ILLUSION Architectural Eveningwear.`,
   }
 }
 

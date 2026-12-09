@@ -6,7 +6,6 @@ import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import {
   RawFilterSearchParams,
-  isMadeToMeasureProduct,
   matchesAllCatalogFilters,
   matchesNoirKeywords,
   parseCatalogFilters,
@@ -95,11 +94,6 @@ export default async function PaginatedProducts({
     const noirMatches = filteredProducts.filter(matchesNoirKeywords)
     if (noirMatches.length > 0) {
       filteredProducts = noirMatches
-    }
-  } else if (filter === "made-to-measure") {
-    const mtmMatches = filteredProducts.filter(isMadeToMeasureProduct)
-    if (mtmMatches.length > 0) {
-      filteredProducts = mtmMatches
     }
   }
 

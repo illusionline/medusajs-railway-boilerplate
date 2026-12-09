@@ -5,10 +5,10 @@ const SignInPrompt = () => {
     <div className="bg-transparent flex items-center justify-between gap-4 py-2">
       <div>
         <h2 className="font-display text-xl text-[#0A0A0A]">
-          ILLUSIONLINE Client Account
+          ILLUSION Client Account
         </h2>
         <p className="text-xs text-[#0A0A0A]/60 mt-1">
-          Sign in to access saved addresses and bespoke order history.
+          Sign in to access saved addresses and order history.
         </p>
       </div>
       <div>
