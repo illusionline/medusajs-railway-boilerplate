@@ -1,18 +1,7 @@
 # ILLUSION — Homepage Main Hero Assets (`public/images/hero/`)
 
-Drop viewport-matched hero campaign files directly into this folder to update Section 1 (Homepage Main Hero Banner) automatically without touching code:
+Drop hero files into this folder to automatically sync both the banner artwork **and** the featured gown's title, description, mobile `4:5` portrait, and `/products/<handle>` link:
 
-1. **Desktop & Tablet (`>= 768px`) — Strict `2 : 1` Landscape**
-   - **Filename:** `hero-desktop.webp`, `hero-desktop.jpg`, `hero-desktop.jpeg`, or `hero-desktop.png`
-   - **Recommended Dimensions:** `3840 × 1920` px (or `2880 × 1440` px)
-   - **Composition Note:** Keep the left `~38%` calm/uncluttered for the container-proportional (`cqw`) editorial copy block.
-
-2. **Mobile (`< 768px`) — Strict `4 : 5` Vertical Portrait**
-   - **Filename:** `hero-mobile.webp`, `hero-mobile.jpg`, `hero-mobile.jpeg`, or `hero-mobile.png`
-   - **Recommended Dimensions:** `1536 × 1920` px (or `1200 × 1500` px)
-   - **Composition Note:** Keep the lower `~28%` clear for the mobile lower-left headline & CTA overlay.
-
-## Resolution Priority
-1. **Medusa Product Metadata Override** (on the featured hero product): `hero_desktop_image` (or `hero_image`) and `hero_mobile_image`
-2. **Local Static Auto-Discovery** (`storefront/public/images/hero/`): `hero-desktop.<ext>` and `hero-mobile.<ext>` (checked in order: `.webp`, `.jpg`, `.jpeg`, `.png`)
-3. **Catalog Product Fallback**: Featured hero product's primary `4:5` catalog image (`images[0].url` / `thumbnail`), falling back to `/images/hero-editorial.jpg`.
+- **Automatic Dress Matching (`<product-handle>--desktop.<ext>`):** Name your `2:1` desktop banner (`3840 × 1920` px) after the gown's exact Medusa URL handle — e.g. `noir-lace-corset-mermaid-gown--desktop.jpeg` (supports `.webp`, `.jpg`, `.jpeg`, `.png`; if multiple exist, the newest modified file wins). Optionally add `<product-handle>--mobile.jpg` (`4:5` at `1536 × 1920` px); if omitted, mobile automatically uses that gown's native `4:5` Medusa gallery portrait.
+- **Optional `hero.json` Override (Collection / Campaign Banners):** Create `hero.json` in this folder to customize copy or point to a collection route (`{ "handle"?: string, "desktopImage"?: string, "mobileImage"?: string, "kicker"?: string, "title"?: string, "subtitle"?: string, "ctaText"?: string, "href"?: string }`).
+- **Medusa Admin Pinning (`metadata.is_hero`):** Setting `is_hero: "true"` in any product's Medusa Admin metadata takes top priority (`Priority 1` -> `hero.json` -> `<handle>--desktop.<ext>` -> legacy `hero-desktop.<ext>` / catalog fallback).

@@ -12,7 +12,7 @@ import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Hero from "@modules/home/components/hero"
-import { resolveHeroImages } from "@modules/home/util/resolve-hero-images"
+import { resolveHomepageHero } from "@modules/home/util/resolve-hero-images"
 import ProductPreview from "@modules/products/components/product-preview"
 
 export const dynamic = "force-dynamic"
@@ -311,7 +311,6 @@ export default async function Home(props: {
   }))
 
   // Assign distinct products across editorial slots (safe modulo wrap if < 12)
-  const p0 = pickProduct(products, 0)
   const p1 = pickProduct(products, 1)
   const p2 = pickProduct(products, 2)
   const p3 = pickProduct(products, 3)
@@ -319,13 +318,6 @@ export default async function Home(props: {
   const p5 = pickProduct(products, 5)
   const p6 = pickProduct(products, 6)
   const p7 = pickProduct(products, 7)
-
-  const heroOverlay = resolveEditorialOverlay(p0, {
-    title: "ARCHITECTURAL\nEVENINGWEAR",
-    subtitle:
-      "Crafted in standard atelier sizing\nand bespoke made-to-measure.",
-    defaultPosition: "top-left",
-  })
 
   const spotlightOverlay = resolveEditorialOverlay(p1, {
     title: "SCULPTED\nCORSETRY",
@@ -419,34 +411,10 @@ export default async function Home(props: {
     },
   ]
 
-  const p0Meta =
-    p0?.metadata && typeof p0.metadata === "object"
-      ? (p0.metadata as Record<string, unknown>)
-      : null
-
-  const { desktopImage: heroDesktopImage, mobileImage: heroMobileImage } =
-    resolveHeroImages(p0, getSlotImage(products, 0))
-
-  const heroObjectPosition =
-    typeof p0Meta?.hero_object_position === "string" &&
-    p0Meta.hero_object_position.trim()
-      ? p0Meta.hero_object_position.trim()
-      : null
-
-  const heroKicker =
-    typeof p0Meta?.hero_kicker === "string" && p0Meta.hero_kicker.trim()
-      ? stripCatalogIdentifiers(p0Meta.hero_kicker)
-      : "COLLECTION I — NOCTURNE"
-
-  const heroSubtitle = heroOverlay.subtitle.includes("\n")
-    ? heroOverlay.subtitle
-    : cleanEditorialDescription(heroOverlay.subtitle, 110) ||
-      heroOverlay.subtitle
-
-  const heroCta =
-    typeof p0Meta?.hero_cta === "string" && p0Meta.hero_cta.trim()
-      ? stripCatalogIdentifiers(p0Meta.hero_cta)
-      : "SHOP THE GOWN"
+  const resolvedHero = await resolveHomepageHero({
+    countryCode,
+    products,
+  })
 
   return (
     <div className="bg-[#FFFFFF] text-[#0A0A0A] w-full pb-4 space-y-4">
@@ -454,15 +422,15 @@ export default async function Home(props: {
           SECTION 1 — EDGE-TO-EDGE FULL-BLEED MAIN HERO BANNER (2:1 Desktop / 4:5 Mobile)
       ====================================================================== */}
       <Hero
-        href={getProductHref(p0)}
-        desktopImage={heroDesktopImage}
-        mobileImage={heroMobileImage}
-        objectPosition={heroObjectPosition}
-        imageAlt={getCleanTitle(p0, "ILLUSION — Collection I Nocturne")}
-        kicker={heroKicker}
-        title={heroOverlay.title}
-        subtitle={heroSubtitle}
-        ctaLabel={heroCta}
+        href={resolvedHero.href}
+        desktopImage={resolvedHero.desktopImage}
+        mobileImage={resolvedHero.mobileImage}
+        objectPosition={resolvedHero.objectPosition}
+        imageAlt={resolvedHero.imageAlt}
+        kicker={resolvedHero.kicker}
+        title={resolvedHero.title}
+        subtitle={resolvedHero.subtitle}
+        ctaLabel={resolvedHero.ctaLabel}
       />
 
       {/* =====================================================================
