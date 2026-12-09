@@ -1,6 +1,6 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import React from "react"
 
 type PolicyEntry = {
@@ -25,20 +25,190 @@ const POLICIES: Record<string, PolicyEntry> = {
       {
         heading: "1. Order Processing & Confirmation",
         paragraphs: [
-          "Orders could take up to 1–5 business days processing period depending on availability prior to courier dispatch.",
-          "Because garment preparation and quality inspection begin upon order confirmation, orders cannot be modified once dispatched.",
+          "Orders could take up to 1–5 business days processing period depending on availability prior to courier dispatch. Because garment preparation and quality inspection begin upon order confirmation, orders cannot be modified or cancelled once dispatched.",
         ],
       },
       {
-        heading: "2. Return & Store Credit Eligibility",
+        heading: "2. Return Window & AED Store Credit Policy",
         paragraphs: [
-          "Eligible unworn, unaltered garments in their original condition with all security tags intact may be requested for return within 7 days of delivery for ILLUSIONLINE Store Credit only (excluding shipping and duties).",
+          "Eligible unworn, unaltered garments may be requested for return within 15 days of the recorded delivery date for ILLUSIONLINE Store Credit only. We do not issue cash or card refunds for change of mind, styling preference, or incorrect size selection.",
           <>
-            To initiate a return authorization request, contact{" "}
-            <a href="mailto:support@illusionline.com" className={inlineLinkClass}>
+            <span className="block pl-3.5 -indent-3.5">
+              • Approved returns are issued as{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                ILLUSIONLINE Store Credit in United Arab Emirates Dirhams (AED)
+              </strong>{" "}
+              for the full purchase price of the returned garment(s), with no
+              expiration date.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              • Original outbound shipping charges ($25 / AED equivalent),
+              international customs duties, local import taxes, and return
+              courier shipping costs are non-refundable and remain the sole
+              responsibility of the client.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              • To initiate a return authorization request, email{" "}
+              <a
+                href="mailto:support@illusionline.com"
+                className={inlineLinkClass}
+              >
+                support@illusionline.com
+              </a>{" "}
+              within 15 days of delivery with your Order Confirmation number and
+              the item(s) you wish to return. Unauthorized parcels sent without
+              prior return authorization may be refused upon arrival.
+            </span>
+          </>,
+        ],
+      },
+      {
+        heading: "3. Garment Condition & Security Ribbon Requirements",
+        paragraphs: [
+          "Please take extreme care when trying on eveningwear. To pass quality inspection and qualify for Store Credit or a Size Exchange, all returned pieces must strictly meet the following conditions:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Unworn &amp; Pristine:
+              </strong>{" "}
+              Unworn, unwashed, unaltered, and free of any makeup, self-tanner,
+              fragrance, deodorant marks, snags, or pulls on delicate lace,
+              silk, satin, or corsetry.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Security Ribbon &amp; Original Tags Intact:
+              </strong>{" "}
+              All original ILLUSION brand hangtags and attached security return
+              ribbons must remain completely intact, untampered with, and
+              fastened in their original position. Garments returned with the
+              security ribbon cut, detached, damaged, or re-tied will strictly
+              not be accepted.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Original Packaging:
+              </strong>{" "}
+              Returned neatly inside the original ILLUSION protective garment
+              packaging/box along with your Order Confirmation reference.
+            </span>
+          </>,
+        ],
+      },
+      {
+        heading: "4. Worldwide Size Exchanges",
+        paragraphs: [
+          "Clients both within the United Arab Emirates and internationally may request a direct size exchange, subject to the following terms:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              • Size exchanges apply strictly to a{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                different standard size (32–46) of the exact same style and
+                color
+              </strong>
+              , subject to stock availability at the time your returned garment
+              arrives and passes quality inspection.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              • Return courier shipping, outbound reshipment delivery fees, and
+              any applicable destination import duties or taxes on international
+              exchange shipments are borne by the client.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              • Because inventory cannot be held while a return is in transit,
+              if your requested replacement size is no longer available once
+              your return is inspected and approved,{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                ILLUSIONLINE Store Credit in AED
+              </strong>{" "}
+              for the full garment value will be issued automatically so you may
+              select another size or silhouette at your convenience.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              • Gifted orders may be exchanged for another size or converted to
+              Store Credit issued to the original purchaser&apos;s account.
+            </span>
+          </>,
+        ],
+      },
+      {
+        heading: "5. Non-Returnable & Final Sale Items",
+        paragraphs: [
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              • Items explicitly marked{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                FINAL SALE
+              </strong>{" "}
+              (or archival/promotional clearance pieces designated as
+              non-returnable on the product page or at checkout) are not
+              eligible for return, Store Credit, or size exchange unless
+              verified as faulty upon arrival.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              • For strict hygiene protection, bodysuits, intimates, and
+              accessories cannot be returned or exchanged.
+            </span>
+          </>,
+        ],
+      },
+      {
+        heading: "6. Quality Inspection & Rejected Returns",
+        paragraphs: [
+          "Every returned garment undergoes a detailed quality-control inspection upon receipt in Dubai. Initial pickup by a courier agent does not constitute return approval. If an item fails inspection—due to signs of wear, odor/cosmetic transfer, missing original tags, or a detached/tampered security ribbon—ILLUSION reserves the right to decline the return request and ship the garment back to you at your expense. If return redelivery is refused or unclaimed by the client, ILLUSION will retain the parcel for up to three (3) months from the courier's return date, after which unclaimed items may be disposed of and any right to claim the item or credit is waived. We also reserve the right to monitor return patterns and restrict ordering from accounts exhibiting excessive return or wardrobing activity.",
+        ],
+      },
+      {
+        heading: "7. Faulty or Incorrectly Fulfilled Items",
+        paragraphs: [
+          <>
+            Each ILLUSION piece is inspected individually prior to dispatch. In
+            the unlikely event that you receive a garment with a manufacturing
+            defect or an item different from your confirmed order, please notify{" "}
+            <a
+              href="mailto:support@illusionline.com"
+              className={inlineLinkClass}
+            >
               support@illusionline.com
             </a>{" "}
-            with your Order Confirmation number.
+            within 48 hours of delivery with clear photographs showing the issue
+            and the intact security ribbon still attached. Once received and
+            verified by our quality team as a manufacturing fault or fulfillment
+            error, ILLUSION will offer a complimentary replacement (subject to
+            stock) or a full refund in AED to your original payment
+            method—including applicable original shipping charges—in full
+            accordance with mandatory consumer rights under UAE law.
+          </>,
+        ],
+      },
+      {
+        heading: "8. Client Care & Contact Information",
+        paragraphs: [
+          <>
+            For return authorizations, size exchange requests, or order
+            assistance, please contact:
+            <br />
+            <strong className="font-semibold text-[#0A0A0A]">
+              ILLUSIONLINE CLOTHING TRADING L.L.C
+            </strong>
+            <br />
+            Dubai, United Arab Emirates (Trade License No. 1490937)
+            <br />
+            Email:{" "}
+            <a
+              href="mailto:support@illusionline.com"
+              className={inlineLinkClass}
+            >
+              support@illusionline.com
+            </a>
+            <br />
+            Telephone / WhatsApp:{" "}
+            <a href="tel:+971551121700" className={inlineLinkClass}>
+              +971 55 112 1700
+            </a>
           </>,
         ],
       },
@@ -563,7 +733,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function PolicyPage(props: Props) {
-  const { slug } = await props.params
+  const { countryCode, slug } = await props.params
+
+  if (
+    slug === "returns" ||
+    slug === "returns-policy" ||
+    slug === "return-policy"
+  ) {
+    redirect(`/${countryCode}/policies/refund-policy`)
+  }
+
   const policy = POLICIES[slug]
 
   if (!policy) {
