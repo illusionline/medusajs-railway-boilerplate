@@ -242,35 +242,303 @@ const POLICIES: Record<string, PolicyEntry> = {
     ],
   },
   "privacy-policy": {
-    kicker: "DATA PROTECTION",
+    kicker: "PRIVACY & DATA PROTECTION",
     title: "Privacy Policy",
     updated: "Updated for 2026 Season",
     sections: [
       {
-        heading: "1. Client Information",
+        heading: "1. Data Controller & Overview",
         paragraphs: [
-          "We collect only the personal information required to process, fulfill, and support your order—including contact details and delivery addresses.",
+          "This Privacy Policy explains how ILLUSIONLINE CLOTHING TRADING L.L.C (“ILLUSION”, “ILLUSIONLINE”, “we”, “us”, or “our”), registered in Dubai, United Arab Emirates (Trade License No. 1490937), collects, uses, protects, and discloses your personal data when you visit illusionline.com, create an account, place an order, or communicate with our client care team. ILLUSION acts as the Data Controller of your personal information in accordance with UAE Federal Decree-Law No. 45 of 2021 regarding the Protection of Personal Data (UAE PDPL) and, where applicable to international clients, the EU/UK General Data Protection Regulation (GDPR).",
         ],
       },
       {
-        heading: "2. Payment Security",
+        heading: "2. Personal Data We Collect",
         paragraphs: [
-          "Card and Apple Pay transactions are processed over encrypted PCI-DSS compliant hosted payment infrastructure via Network International (N-Genius Online). ILLUSIONLINE never stores raw payment card numbers.",
+          "Depending on how you interact with our storefront, we collect only the data necessary to deliver a seamless shopping experience:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Identity &amp; Contact Details:
+              </strong>{" "}
+              Full name, billing address, shipping destination address, email
+              address, and telephone number. Where you provide a third
+              party&apos;s delivery details (such as sending an order as a
+              gift), you confirm that you have obtained their consent to share
+              those details for fulfillment.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Payment &amp; Transaction Records:
+              </strong>{" "}
+              Order history, selected sizes, bag contents, return/exchange
+              records, and payment confirmation identifiers. All credit/debit
+              card and Apple Pay transactions are processed directly by PCI-DSS
+              certified payment gateway partners (including Network
+              International / N-Genius); ILLUSION never collects, views, or
+              stores raw payment card numbers or CVV security codes on our
+              servers.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Account &amp; Client Care Communications:
+              </strong>{" "}
+              Encrypted login credentials, saved delivery preferences, and
+              messages exchanged with our team via email (
+              <a
+                href="mailto:support@illusionline.com"
+                className={inlineLinkClass}
+              >
+                support@illusionline.com
+              </a>
+              ), WhatsApp, or official social channels (@illusion.line).
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Device, Usage &amp; Country-Level IP Data:
+              </strong>{" "}
+              Browser type, operating system, pages viewed, and your IP
+              address—used for security, fraud prevention, and automatic
+              country-level geolocation so we can pre-select your local display
+              currency and shipping region upon arrival (we never collect
+              precise GPS coordinates).
+            </span>
+          </>,
         ],
       },
       {
-        heading: "3. Concierge & Privacy Inquiries",
+        heading: "3. How & Why We Use Your Data (Lawful Bases)",
+        paragraphs: [
+          "We process your personal information strictly under recognized legal bases:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Contractual Necessity:
+              </strong>{" "}
+              To process AED checkout settlements, dispatch orders via our UAE
+              courier partners and Worldwide DHL Express, manage customs
+              documentation, process returns or exchanges, and send essential
+              transactional order/tracking updates via email, SMS, or WhatsApp.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Legitimate Interests:
+              </strong>{" "}
+              To maintain storefront security, prevent payment fraud or
+              unauthorized automated scraping, remember your regional
+              preferences, and analyze aggregated site performance to refine our
+              collections and digital experience.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">Consent:</strong>{" "}
+              To send editorial lookbooks, new collection announcements, or
+              promotional communications where you have opted in (you may
+              withdraw consent at any time via the unsubscribe link in any email
+              or by contacting{" "}
+              <a
+                href="mailto:support@illusionline.com"
+                className={inlineLinkClass}
+              >
+                support@illusionline.com
+              </a>
+              ).
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Legal Obligations:
+              </strong>{" "}
+              To comply with UAE commercial, accounting, tax, customs, and
+              consumer protection regulations or valid legal requests from
+              competent authorities.
+            </span>
+          </>,
+        ],
+      },
+      {
+        heading: "4. Cookies & Preference Technologies",
+        paragraphs: [
+          "Our website uses lightweight first-party cookies and selected analytics technologies grouped into four functions:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Strictly Necessary Functionality Cookies:
+              </strong>{" "}
+              Maintain your active shopping bag, checkout session, and
+              authentication state.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Customer Preference Cookies (illusion_prefs):
+              </strong>{" "}
+              Remember your selected shipping country, display currency, and
+              language so you are not prompted repeatedly on return visits.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Performance &amp; Analytics Cookies:
+              </strong>{" "}
+              Help us understand page load reliability, navigation flow, and
+              collection popularity in aggregated form.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Marketing &amp; Social Attribution Cookies:
+              </strong>{" "}
+              Measure the effectiveness of our editorial campaigns across
+              external platforms where enabled.
+            </span>
+          </>,
+          "You may manage or clear cookies at any time through your browser settings; however, disabling strictly necessary cookies may affect shopping bag and checkout functionality.",
+        ],
+      },
+      {
+        heading: "5. How We Share Personal Information",
+        paragraphs: [
+          "ILLUSION never sells or rents client personal data. We share limited data strictly with vetted service providers bound by confidentiality and data-protection obligations who perform core functions on our behalf:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Payment Processing:
+              </strong>{" "}
+              Network International (N-Genius) and acquiring banking
+              institutions to authorize and settle AED card payments and detect
+              fraud.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Logistics &amp; Customs Clearance:
+              </strong>{" "}
+              DHL Express and regional UAE courier partners (such as Aramex /
+              Elite) to deliver parcels and clear international customs.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Cloud Infrastructure &amp; Communications:
+              </strong>{" "}
+              Secure cloud hosting, transactional email, and client support
+              infrastructure required to operate illusionline.com.
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-2">
+              •{" "}
+              <strong className="font-semibold text-[#0A0A0A]">
+                Legal &amp; Corporate Compliance:
+              </strong>{" "}
+              Government, customs, or regulatory authorities where disclosure is
+              mandated by applicable law, or in connection with a corporate
+              restructuring subject to equivalent privacy safeguards.
+            </span>
+          </>,
+        ],
+      },
+      {
+        heading: "6. International Data Transfers",
+        paragraphs: [
+          "Because ILLUSION serves clients worldwide from Dubai, United Arab Emirates, your personal data may be transferred to and processed in the UAE or other jurisdictions where our cloud infrastructure, payment processors, and international courier partners (such as DHL Express) operate. Where data is transferred from the European Economic Area (EEA), the United Kingdom, or other jurisdictions with cross-border transfer rules, we rely on contractual necessity for international order delivery and recognized legal safeguards (such as Standard Contractual Clauses) to protect your information.",
+        ],
+      },
+      {
+        heading: "7. Data Security & Retention",
+        paragraphs: [
+          "All traffic across illusionline.com is encrypted in transit via TLS/HTTPS, with strict access controls governing internal administrative and order-management systems. We retain personal data only for as long as necessary to maintain your active account, fulfill orders and returns, resolve payment or courier disputes, and satisfy mandatory statutory financial record-keeping periods under UAE commercial law, after which personal records are securely deleted or anonymized.",
+        ],
+      },
+      {
+        heading: "8. Children's Privacy",
         paragraphs: [
           <>
-            To request access to or deletion of your personal client profile,
-            please contact our team at{" "}
+            Our website and collections are intended for adults aged 18 and
+            over. We do not knowingly collect personal information from minors
+            under 18. If you believe a minor has submitted personal data to us
+            without parental authorization, please contact{" "}
+            <a
+              href="mailto:support@illusionline.com"
+              className={inlineLinkClass}
+            >
+              support@illusionline.com
+            </a>{" "}
+            and we will promptly delete the record.
+          </>,
+        ],
+      },
+      {
+        heading: "9. Your Privacy Rights & Choices",
+        paragraphs: [
+          "Subject to applicable data protection laws in your jurisdiction (including the UAE PDPL and EU/UK GDPR), you have the right to:",
+          <>
+            <span className="block pl-3.5 -indent-3.5">
+              • Request access to and obtain a readable copy of the personal
+              data we hold about you;
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-1.5">
+              • Request correction of inaccurate or incomplete personal details;
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-1.5">
+              • Request deletion of your personal data (subject to statutory
+              retention requirements for completed financial transactions);
+            </span>
+            <span className="block pl-3.5 -indent-3.5 mt-1.5">
+              • Object to or restrict certain processing, or withdraw consent
+              for marketing communications at any time.
+            </span>
+          </>,
+          <>
+            To exercise any of these rights, email{" "}
+            <a
+              href="mailto:support@illusionline.com"
+              className={inlineLinkClass}
+            >
+              support@illusionline.com
+            </a>{" "}
+            from the email address associated with your account or order. For
+            your protection, we may verify your identity before fulfilling a
+            request and will respond within 30 days in accordance with
+            applicable law. If you have an unresolved data-privacy concern, you
+            also retain the right to contact the UAE Data Office or the
+            supervisory data protection authority in your country of residence.
+          </>,
+        ],
+      },
+      {
+        heading: "10. Updates & Contact Information",
+        paragraphs: [
+          "We may update this Privacy Policy periodically to reflect operational, technical, or regulatory developments; the revised version takes effect upon publication on this page.",
+          <>
+            For any privacy inquiries or data requests, please contact our Data
+            Controller team:
+            <br />
+            <strong className="font-semibold text-[#0A0A0A]">
+              ILLUSIONLINE CLOTHING TRADING L.L.C
+            </strong>
+            <br />
+            Dubai, United Arab Emirates (Trade License No. 1490937)
+            <br />
+            Email:{" "}
             <a
               href="mailto:support@illusionline.com"
               className={inlineLinkClass}
             >
               support@illusionline.com
             </a>
-            .
+            <br />
+            Telephone / WhatsApp:{" "}
+            <a href="tel:+971551121700" className={inlineLinkClass}>
+              +971 55 112 1700
+            </a>
           </>,
         ],
       },
