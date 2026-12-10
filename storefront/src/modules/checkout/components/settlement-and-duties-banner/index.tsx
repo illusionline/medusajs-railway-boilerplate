@@ -1,6 +1,5 @@
 "use client"
 
-import { useDisplayCurrency } from "@lib/context/display-currency-context"
 import { HttpTypes } from "@medusajs/types"
 import React from "react"
 
@@ -11,17 +10,13 @@ type SettlementAndDutiesBannerProps = {
 const SettlementAndDutiesBanner: React.FC<SettlementAndDutiesBannerProps> = ({
   cart,
 }) => {
-  const { displayCurrency, formatAEDNumber } = useDisplayCurrency()
-
   const shippingCountry =
     cart?.shipping_address?.country_code?.trim().toLowerCase() || ""
   const isInternationalOutsideUAE =
     Boolean(shippingCountry) && shippingCountry !== "ae"
   const isAustralia = shippingCountry === "au"
 
-  const exactAedTotal = formatAEDNumber(cart?.total ?? 0)
-
-  if (displayCurrency === "AED" && !isInternationalOutsideUAE) {
+  if (!isInternationalOutsideUAE) {
     return null
   }
 
@@ -30,24 +25,6 @@ const SettlementAndDutiesBanner: React.FC<SettlementAndDutiesBannerProps> = ({
       className="flex flex-col gap-y-3 my-5"
       data-testid="settlement-and-duties-banners"
     >
-      {/* Transparent AED Settlement Banner */}
-      {displayCurrency !== "AED" && (
-        <div
-          className="border border-[#0A0A0A]/25 bg-[#F2EFE9]/75 px-4 py-3.5 text-xs leading-relaxed text-[#0A0A0A]"
-          data-testid="aed-settlement-banner"
-        >
-          <span className="block text-[10px] uppercase tracking-[0.22em] text-[#0A0A0A]/60 mb-1">
-            Currency &amp; Settlement Notice
-          </span>
-          <p>
-            Displayed <strong>{displayCurrency}</strong> amounts are approximate
-            conversions. Your order will be charged in{" "}
-            <strong>AED {exactAedTotal}</strong>, and your card-issuing bank
-            will apply its own prevailing exchange rate.
-          </p>
-        </div>
-      )}
-
       {/* International DHL Express Import Duty / Tax Notice */}
       {isInternationalOutsideUAE && (
         <div

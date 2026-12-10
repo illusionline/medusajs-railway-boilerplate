@@ -13,14 +13,14 @@ type CartTotalsProps = {
     shipping_subtotal?: number | null
     discount_subtotal?: number | null
   }
-  showAedSettlement?: boolean
+  isCheckout?: boolean
 }
 
 const CartTotals: React.FC<CartTotalsProps> = ({
   totals,
-  showAedSettlement = false,
+  isCheckout = false,
 }) => {
-  const { displayCurrency, formatPrice, formatAED } = useDisplayCurrency()
+  const { displayCurrency, formatPrice } = useDisplayCurrency()
   const {
     total,
     tax_total,
@@ -72,36 +72,35 @@ const CartTotals: React.FC<CartTotalsProps> = ({
 
       <div className="h-px w-full bg-[#0A0A0A]/10 my-4" />
 
-      <div className="space-y-2.5">
-        <div className="flex items-baseline justify-between text-[#0A0A0A]">
-          <span className="text-xs uppercase tracking-[0.2em]">
-            Total ({displayCurrency})
-          </span>
-          <span
-            className="font-display text-2xl text-[#0A0A0A]"
-            data-testid="cart-total"
-            data-value={safeTotal}
-          >
-            {formatPrice(safeTotal)}
-          </span>
-        </div>
-
-        {showAedSettlement && displayCurrency !== "AED" && (
-          <div className="flex items-center justify-between px-3 py-2.5 bg-[#F2EFE9] border border-[#0A0A0A]/15 text-xs text-[#0A0A0A]">
-            <span className="uppercase tracking-[0.14em] text-[10px] text-[#0A0A0A]/75">
-              Final charge processed in AED
-            </span>
-            <span
-              className="font-medium tracking-[0.06em]"
-              data-testid="cart-total-aed-settlement"
-            >
-              {formatAED(safeTotal)}
-            </span>
-          </div>
-        )}
+      <div className="flex items-baseline justify-between text-[#0A0A0A]">
+        <span className="text-xs uppercase tracking-[0.2em]">
+          Total ({displayCurrency})
+        </span>
+        <span
+          className="font-display text-2xl text-[#0A0A0A]"
+          data-testid="cart-total"
+          data-value={safeTotal}
+        >
+          {formatPrice(safeTotal)}
+        </span>
       </div>
 
-      <div className="h-px w-full bg-[#0A0A0A]/10 mt-4" />
+      {isCheckout ? (
+        displayCurrency !== "AED" ? (
+          <div
+            className="border-t border-[#E5E5E5] pt-3 mt-3"
+            data-testid="checkout-settlement-fine-print"
+          >
+            <p className="text-[11px] leading-[1.55] text-[#767676] font-normal">
+              Your order will be charged at its original price in UAE Dirhams
+              (AED). Displayed {displayCurrency} amounts above are approximate
+              conversions.
+            </p>
+          </div>
+        ) : null
+      ) : (
+        <div className="h-px w-full bg-[#0A0A0A]/10 mt-4" />
+      )}
     </div>
   )
 }
