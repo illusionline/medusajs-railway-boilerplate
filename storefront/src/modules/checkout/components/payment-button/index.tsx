@@ -3,6 +3,7 @@
 import { isManual, isNgenius, isStripeLike } from "@lib/constants"
 import { useDisplayCurrency } from "@lib/context/display-currency-context"
 import {
+  initiatePaymentSession,
   placeOrder,
   prepareNgeniusCheckoutRedirect,
   recordCheckoutPolicyConfirmation,
@@ -16,12 +17,16 @@ import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
+  selectedProviderId?: string
+  stripeCardComplete?: boolean
   bespokeConfirmed?: boolean
   "data-testid": string
 }
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
+  selectedProviderId,
+  stripeCardComplete = true,
   bespokeConfirmed = false,
   "data-testid": dataTestId,
 }) => {
@@ -32,33 +37,52 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     !cart.email ||
     (cart.shipping_methods?.length ?? 0) < 1
 
+  const paidByGiftcard =
+    Boolean((cart as any)?.gift_cards?.length) && cart?.total === 0
+
   const paymentSession =
     cart.payment_collection?.payment_sessions?.find(
       (s) => s.status === "pending"
     ) || cart.payment_collection?.payment_sessions?.[0]
 
+  const resolvedProviderId = selectedProviderId || paymentSession?.provider_id
+
+  if (paidByGiftcard) {
+    return (
+      <ManualTestPaymentButton
+        notReady={notReady}
+        cart={cart}
+        bespokeConfirmed={bespokeConfirmed}
+        data-testid={dataTestId}
+      />
+    )
+  }
+
   switch (true) {
-    case isNgenius(paymentSession?.provider_id):
+    case isNgenius(resolvedProviderId):
       return (
         <NgeniusPaymentButton
           notReady={notReady}
+          providerId={resolvedProviderId}
           bespokeConfirmed={bespokeConfirmed}
           data-testid={dataTestId}
         />
       )
-    case isStripeLike(paymentSession?.provider_id):
+    case isStripeLike(resolvedProviderId):
       return (
         <StripePaymentButton
-          notReady={notReady}
+          notReady={notReady || !stripeCardComplete}
           cart={cart}
           bespokeConfirmed={bespokeConfirmed}
           data-testid={dataTestId}
         />
       )
-    case isManual(paymentSession?.provider_id):
+    case isManual(resolvedProviderId):
       return (
         <ManualTestPaymentButton
           notReady={notReady}
+          cart={cart}
+          providerId={resolvedProviderId}
           bespokeConfirmed={bespokeConfirmed}
           data-testid={dataTestId}
         />
@@ -78,10 +102,12 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
 
 const NgeniusPaymentButton = ({
   notReady,
+  providerId,
   bespokeConfirmed,
   "data-testid": dataTestId,
 }: {
   notReady: boolean
+  providerId?: string
   bespokeConfirmed: boolean
   "data-testid"?: string
 }) => {
@@ -126,6 +152,7 @@ const NgeniusPaymentButton = ({
     try {
       const { paymentUrl } = await prepareNgeniusCheckoutRedirect({
         countryCode,
+        providerId,
         bespokeConfirmed,
         displayCurrencyViewed: displayCurrency,
         appliedFxRate: appliedRate,
@@ -309,10 +336,14 @@ const StripePaymentButton = ({
 
 const ManualTestPaymentButton = ({
   notReady,
+  cart,
+  providerId,
   bespokeConfirmed,
   "data-testid": dataTestId,
 }: {
   notReady: boolean
+  cart: HttpTypes.StoreCart
+  providerId?: string
   bespokeConfirmed: boolean
   "data-testid"?: string
 }) => {
@@ -330,6 +361,19 @@ const ManualTestPaymentButton = ({
         displayCurrencyViewed: displayCurrency,
         appliedFxRate: appliedRate,
       })
+
+      if (providerId) {
+        const hasPendingSession =
+          cart?.payment_collection?.payment_sessions?.some(
+            (s) => s.provider_id === providerId && s.status === "pending"
+          )
+
+        if (!hasPendingSession) {
+          await initiatePaymentSession(cart, {
+            provider_id: providerId,
+          })
+        }
+      }
 
       await placeOrder()
     } catch (err: any) {

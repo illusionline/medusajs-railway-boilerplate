@@ -149,9 +149,11 @@ export async function recordCheckoutPolicyConfirmation({
  * opened and abandoned via the browser Back button, so we never reuse a previously generated URL.
  */
 export async function refreshNgeniusPaymentLink(
-  cartId?: string
+  cartId?: string,
+  providerId = "pp_ngenius_ngenius"
 ): Promise<{ paymentUrl: string; ngeniusOrderRef?: string; cartId: string }> {
   const id = cartId || (await getCartId())
+  const targetProviderId = providerId || "pp_ngenius_ngenius"
 
   if (!id) {
     throw new Error("No active shopping bag found for N-Genius checkout.")
@@ -182,7 +184,7 @@ export async function refreshNgeniusPaymentLink(
     .initiatePaymentSession(
       cart,
       {
-        provider_id: "pp_ngenius_ngenius",
+        provider_id: targetProviderId,
         data: {
           email: cart.email,
           billing_address: cart.billing_address,
@@ -203,10 +205,10 @@ export async function refreshNgeniusPaymentLink(
   const freshSession =
     resp?.payment_collection?.payment_sessions?.find(
       (s) =>
-        s.provider_id === "pp_ngenius_ngenius" && s.status === "pending"
+        s.provider_id === targetProviderId && s.status === "pending"
     ) ||
-    resp?.payment_collection?.payment_sessions?.find(
-      (s) => s.provider_id === "pp_ngenius_ngenius"
+    resp?.payment_collection?.payment_sessions?.find((s) =>
+      Boolean(s.provider_id?.startsWith("pp_ngenius"))
     )
 
   const paymentUrl = (
@@ -238,11 +240,13 @@ export async function refreshNgeniusPaymentLink(
 
 export async function prepareNgeniusCheckoutRedirect({
   countryCode,
+  providerId,
   bespokeConfirmed,
   displayCurrencyViewed,
   appliedFxRate,
 }: {
   countryCode: string
+  providerId?: string
   bespokeConfirmed: boolean
   displayCurrencyViewed: string
   appliedFxRate: number
@@ -254,7 +258,7 @@ export async function prepareNgeniusCheckoutRedirect({
   })
 
   const { paymentUrl, ngeniusOrderRef, cartId } =
-    await refreshNgeniusPaymentLink()
+    await refreshNgeniusPaymentLink(undefined, providerId)
 
   await setNgeniusCheckoutContext({
     cartId,

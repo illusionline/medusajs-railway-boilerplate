@@ -15,9 +15,10 @@ type PaymentContainerProps = {
   paymentProviderId: string
   selectedPaymentOptionId: string | null
   disabled?: boolean
+  hideRadio?: boolean
   paymentInfoMap: Record<
     string,
-    { title: string; subtitle?: string; icon: JSX.Element }
+    { title: string; subtitle?: string; icon?: JSX.Element | null }
   >
   children?: React.ReactNode
 }
@@ -27,6 +28,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
   selectedPaymentOptionId,
   paymentInfoMap,
   disabled = false,
+  hideRadio = false,
   children,
 }) => {
   const isDevelopment = process.env.NODE_ENV === "development"
@@ -39,23 +41,26 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
       value={paymentProviderId}
       disabled={disabled}
       className={clx(
-        "flex flex-col gap-y-2 text-small-regular cursor-pointer py-4 border px-6 mb-2.5 transition-colors duration-200",
+        "flex flex-col gap-y-2 text-small-regular py-4 border px-5 transition-colors duration-200",
+        hideRadio ? "cursor-default" : "cursor-pointer",
         isSelected
-          ? "border-[#0A0A0A] bg-[#F2EFE9]/50"
+          ? "border-[#0A0A0A] bg-[#FAF9F6]"
           : "border-[#0A0A0A]/15 bg-transparent hover:border-[#0A0A0A]/40"
       )}
     >
       <div className="flex items-start justify-between gap-x-4">
-        <div className="flex items-start gap-x-4">
-          <div className="mt-0.5">
-            <Radio checked={isSelected} />
-          </div>
+        <div className="flex items-start gap-x-3.5">
+          {!hideRadio && (
+            <div className="mt-0.5">
+              <Radio checked={isSelected} />
+            </div>
+          )}
           <div className="flex flex-col">
-            <Text className="text-sm font-medium text-[#0A0A0A]">
+            <span className="text-[13.5px] font-medium text-[#111111]">
               {info?.title || paymentProviderId}
-            </Text>
+            </span>
             {info?.subtitle && (
-              <span className="text-xs text-[#0A0A0A]/60 mt-0.5 leading-relaxed">
+              <span className="mt-1.5 text-[12.5px] text-[#555555] leading-relaxed">
                 {info.subtitle}
               </span>
             )}
@@ -64,9 +69,11 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
             <PaymentTest className="hidden small:block" />
           )}
         </div>
-        <span className="justify-self-end text-[#0A0A0A] shrink-0 mt-0.5">
-          {info?.icon}
-        </span>
+        {info?.icon && (
+          <span className="justify-self-end text-[#0A0A0A] shrink-0 mt-0.5">
+            {info.icon}
+          </span>
+        )}
       </div>
       {isManual(paymentProviderId) && isDevelopment && (
         <PaymentTest className="small:hidden text-[10px]" />

@@ -5,16 +5,16 @@ import Ideal from "@modules/common/icons/ideal"
 import Bancontact from "@modules/common/icons/bancontact"
 import PayPal from "@modules/common/icons/paypal"
 
-/* Map of payment provider_id to their title, optional subtitle, and icon. */
+/* Map of payment provider_id to their title, optional subtitle, and optional icon. */
 export const paymentInfoMap: Record<
   string,
-  { title: string; subtitle?: string; icon: React.JSX.Element }
+  { title: string; subtitle?: string; icon?: React.JSX.Element | null }
 > = {
   pp_ngenius_ngenius: {
-    title: "Card / Apple Pay",
+    title: "N-Genius Online by Network",
     subtitle:
-      "Secure AED checkout via Network International (Visa, Mastercard, Apple Pay)",
-    icon: <CreditCard />,
+      "You'll be redirected to N-Genius Online by Network to complete your purchase",
+    icon: null,
   },
   pp_stripe_stripe: {
     title: "Credit card",

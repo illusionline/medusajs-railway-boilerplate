@@ -3,6 +3,7 @@ import React from "react"
 
 type PaymentMethodBadgesProps = {
   className?: string
+  align?: "center" | "start"
 }
 
 const BADGE_CARD_CLASS =
@@ -10,11 +11,13 @@ const BADGE_CARD_CLASS =
 
 const PaymentMethodBadges: React.FC<PaymentMethodBadgesProps> = ({
   className,
+  align = "center",
 }) => {
   return (
     <div
       className={clx(
-        "mt-3.5 flex flex-wrap items-center justify-center gap-2",
+        "flex flex-wrap items-center gap-2",
+        align === "start" ? "justify-start" : "mt-3.5 justify-center",
         className
       )}
       data-testid="payment-method-badges"

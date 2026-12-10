@@ -4,13 +4,14 @@ import { RadioGroup } from "@headlessui/react"
 import { isNgenius, isStripeLike, paymentInfoMap } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
-import { Button, Container, Text, clx } from "@medusajs/ui"
+import { Container, Text, clx } from "@medusajs/ui"
+import PaymentMethodBadges from "@modules/cart/components/payment-method-badges"
 import ErrorMessage from "@modules/checkout/components/error-message"
+import PaymentButton from "@modules/checkout/components/payment-button"
 import PaymentContainer, {
   StripeCardContainer,
 } from "@modules/checkout/components/payment-container"
 import SettlementAndDutiesBanner from "@modules/checkout/components/settlement-and-duties-banner"
-import Divider from "@modules/common/components/divider"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
@@ -25,22 +26,54 @@ const Payment = ({
     (paymentSession: any) => paymentSession.status === "pending"
   )
 
-  const [isLoading, setIsLoading] = useState(false)
+  const defaultProviderId =
+    activeSession?.provider_id ??
+    availablePaymentMethods?.find((m) => isNgenius(m.id))?.id ??
+    availablePaymentMethods?.[0]?.id ??
+    ""
+
   const [error, setError] = useState<string | null>(null)
   const [cardBrand, setCardBrand] = useState<string | null>(null)
   const [cardComplete, setCardComplete] = useState(false)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ??
-      availablePaymentMethods?.find((m) => isNgenius(m.id))?.id ??
-      ""
-  )
+  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+    useState<string>(defaultProviderId)
 
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
 
-  const isOpen = searchParams.get("step") === "payment"
+  const currentStep = searchParams.get("step")
+  const isOpen = currentStep === "payment" || currentStep === "review"
   const paymentErrorCode = searchParams.get("payment_error")
+
+  const paidByGiftcard =
+    cart?.gift_cards && cart?.gift_cards?.length > 0 && cart?.total === 0
+
+  useEffect(() => {
+    if (!selectedPaymentMethod && defaultProviderId) {
+      setSelectedPaymentMethod(defaultProviderId)
+    }
+  }, [defaultProviderId, selectedPaymentMethod])
+
+  useEffect(() => {
+    if (
+      isOpen &&
+      !paidByGiftcard &&
+      selectedPaymentMethod &&
+      isStripeLike(selectedPaymentMethod) &&
+      activeSession?.provider_id !== selectedPaymentMethod
+    ) {
+      initiatePaymentSession(cart, {
+        provider_id: selectedPaymentMethod,
+      }).catch((err: any) => setError(err?.message || null))
+    }
+  }, [
+    isOpen,
+    paidByGiftcard,
+    selectedPaymentMethod,
+    activeSession?.provider_id,
+    cart,
+  ])
 
   const setPaymentMethod = async (method: string) => {
     setError(null)
@@ -48,15 +81,13 @@ const Payment = ({
     if (isStripeLike(method)) {
       await initiatePaymentSession(cart, {
         provider_id: method,
-      })
+      }).catch((err: any) => setError(err?.message || null))
     }
   }
 
-  const paidByGiftcard =
-    cart?.gift_cards && cart?.gift_cards?.length > 0 && cart?.total === 0
-
   const paymentReady =
-    (activeSession && cart?.shipping_methods.length !== 0) || paidByGiftcard
+    (activeSession && (cart?.shipping_methods?.length ?? 0) !== 0) ||
+    paidByGiftcard
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
@@ -75,77 +106,48 @@ const Payment = ({
     })
   }
 
-  const handleSubmit = async () => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const shouldInputCard =
-        isStripeLike(selectedPaymentMethod) && !activeSession
-
-      const checkActiveSession =
-        activeSession?.provider_id === selectedPaymentMethod &&
-        (!isNgenius(selectedPaymentMethod) ||
-          Boolean(activeSession?.data?.paymentUrl))
-
-      if (!checkActiveSession) {
-        await initiatePaymentSession(cart, {
-          provider_id: selectedPaymentMethod,
-          data: isNgenius(selectedPaymentMethod)
-            ? {
-                email: cart.email,
-                billing_address: cart.billing_address,
-              }
-            : undefined,
-        })
-      }
-
-      if (!shouldInputCard) {
-        return router.push(
-          pathname + "?" + createQueryString("step", "review"),
-          {
-            scroll: false,
-          }
-        )
-      }
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   useEffect(() => {
     setError(null)
   }, [isOpen])
 
+  const isSolePaymentMethod = (availablePaymentMethods?.length ?? 0) <= 1
+
   return (
     <div className="bg-transparent">
-      <div className="flex flex-row items-center justify-between mb-6">
-        <h2
-          className={clx(
-            "flex flex-row items-center gap-x-2 font-display text-xl text-[#0A0A0A]",
-            {
-              "opacity-50 pointer-events-none select-none":
-                !isOpen && !paymentReady,
-            }
+      <div className="mb-5">
+        <div className="flex flex-row items-center justify-between">
+          <h2
+            className={clx(
+              "flex flex-row items-center gap-x-2 font-display text-xl text-[#0A0A0A]",
+              {
+                "opacity-50 pointer-events-none select-none":
+                  !isOpen && !paymentReady,
+              }
+            )}
+          >
+            Payment
+            {!isOpen && paymentReady && <CheckCircleSolid />}
+          </h2>
+          {!isOpen && paymentReady && (
+            <Text>
+              <button
+                type="button"
+                onClick={handleEdit}
+                className="text-xs uppercase tracking-[0.18em] text-[#0A0A0A]/70 hover:text-[#0A0A0A] underline underline-offset-4"
+                data-testid="edit-payment-button"
+              >
+                EDIT
+              </button>
+            </Text>
           )}
-        >
-          Payment
-          {!isOpen && paymentReady && <CheckCircleSolid />}
-        </h2>
-        {!isOpen && paymentReady && (
-          <Text>
-            <button
-              type="button"
-              onClick={handleEdit}
-              className="text-xs uppercase tracking-[0.18em] text-[#0A0A0A]/70 hover:text-[#0A0A0A] underline underline-offset-4"
-              data-testid="edit-payment-button"
-            >
-              EDIT
-            </button>
-          </Text>
+        </div>
+        {isOpen && (
+          <p className="mt-1 text-[12px] text-[#767676]">
+            All transactions are secure and encrypted.
+          </p>
         )}
       </div>
+
       <div>
         <div className={isOpen ? "block" : "hidden"}>
           {/* Luxury Alert Banner for N-Genius Cancelled / Declined Redirects */}
@@ -162,7 +164,7 @@ const Payment = ({
               </span>
               <p className="text-[#0A0A0A]/80">
                 {paymentErrorCode === "cancelled"
-                  ? "Your Network International (Card / Apple Pay) payment session was cancelled and your card was not charged. Your shopping bag remains intact — continue to review whenever you are ready."
+                  ? "Your N-Genius Online by Network payment session was cancelled and your card was not charged. Your shopping bag remains intact — click Pay Now below whenever you are ready."
                   : "Your payment could not be completed or was declined by your card-issuing bank. Your shopping bag and selections remain saved — please retry below or use an alternative card / Apple Pay."}
               </p>
             </div>
@@ -170,11 +172,12 @@ const Payment = ({
 
           <SettlementAndDutiesBanner cart={cart} />
 
-          {!paidByGiftcard && availablePaymentMethods?.length && (
+          {!paidByGiftcard && availablePaymentMethods?.length > 0 && (
             <>
               <RadioGroup
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
+                className="space-y-2.5"
               >
                 {availablePaymentMethods.map((paymentMethod) => (
                   <div key={paymentMethod.id}>
@@ -192,16 +195,19 @@ const Payment = ({
                         paymentInfoMap={paymentInfoMap}
                         paymentProviderId={paymentMethod.id}
                         selectedPaymentOptionId={selectedPaymentMethod}
+                        hideRadio={isSolePaymentMethod}
                       />
                     )}
                   </div>
                 ))}
               </RadioGroup>
+
+              <PaymentMethodBadges align="start" className="mt-3 mb-5" />
             </>
           )}
 
           {paidByGiftcard && (
-            <div className="flex flex-col w-1/3">
+            <div className="flex flex-col w-1/3 mb-5">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
                 Payment method
               </Text>
@@ -219,21 +225,12 @@ const Payment = ({
             data-testid="payment-method-error-message"
           />
 
-          <Button
-            size="large"
-            className="mt-6 bg-[#0A0A0A] text-[#FAF9F6] hover:bg-[#1A1A1A] rounded-none h-12 px-8 text-xs uppercase tracking-[0.22em]"
-            onClick={handleSubmit}
-            isLoading={isLoading}
-            disabled={
-              (isStripeLike(selectedPaymentMethod) && !cardComplete) ||
-              (!selectedPaymentMethod && !paidByGiftcard)
-            }
-            data-testid="submit-payment-button"
-          >
-            {!activeSession && isStripeLike(selectedPaymentMethod)
-              ? "Enter Card Details"
-              : "Continue to Review"}
-          </Button>
+          <PaymentButton
+            cart={cart}
+            selectedProviderId={selectedPaymentMethod}
+            stripeCardComplete={cardComplete}
+            data-testid="submit-order-button"
+          />
         </div>
 
         <div className={isOpen ? "hidden" : "block"}>
@@ -259,14 +256,16 @@ const Payment = ({
                   className="flex gap-2 text-sm text-[#0A0A0A]/80 items-center"
                   data-testid="payment-details-summary"
                 >
-                  <Container className="flex items-center h-7 w-fit p-2 bg-[#F2EFE9] rounded-none shadow-none border border-[#0A0A0A]/15">
-                    {paymentInfoMap[selectedPaymentMethod]?.icon || (
-                      <CreditCard />
-                    )}
-                  </Container>
+                  {paymentInfoMap[selectedPaymentMethod]?.icon && (
+                    <Container className="flex items-center h-7 w-fit p-2 bg-[#F2EFE9] rounded-none shadow-none border border-[#0A0A0A]/15">
+                      {paymentInfoMap[selectedPaymentMethod]?.icon || (
+                        <CreditCard />
+                      )}
+                    </Container>
+                  )}
                   <Text className="text-xs text-[#0A0A0A]/75">
                     {isNgenius(activeSession?.provider_id)
-                      ? "Network International · Hosted AED Page"
+                      ? "N-Genius Online by Network · AED"
                       : isStripeLike(selectedPaymentMethod) && cardBrand
                       ? cardBrand
                       : "AED Settlement Ready"}
@@ -289,7 +288,6 @@ const Payment = ({
           ) : null}
         </div>
       </div>
-      <Divider className="mt-8" />
     </div>
   )
 }
