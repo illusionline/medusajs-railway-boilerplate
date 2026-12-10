@@ -4,7 +4,7 @@ import { RadioGroup } from "@headlessui/react"
 import { isNgenius, isStripeLike, paymentInfoMap } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
-import { Button, Container, Heading, Text, clx } from "@medusajs/ui"
+import { Button, Container, Text, clx } from "@medusajs/ui"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer, {
   StripeCardContainer,
@@ -121,10 +121,9 @@ const Payment = ({
   return (
     <div className="bg-transparent">
       <div className="flex flex-row items-center justify-between mb-6">
-        <Heading
-          level="h2"
+        <h2
           className={clx(
-            "flex flex-row font-display text-3xl font-light tracking-wide text-[#0A0A0A] gap-x-2 items-baseline",
+            "flex flex-row items-center gap-x-2 font-display text-xl text-[#0A0A0A]",
             {
               "opacity-50 pointer-events-none select-none":
                 !isOpen && !paymentReady,
@@ -133,7 +132,7 @@ const Payment = ({
         >
           Payment
           {!isOpen && paymentReady && <CheckCircleSolid />}
-        </Heading>
+        </h2>
         {!isOpen && paymentReady && (
           <Text>
             <button

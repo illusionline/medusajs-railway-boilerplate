@@ -1,7 +1,7 @@
 "use client"
 
 import { HttpTypes } from "@medusajs/types"
-import { Heading, clx } from "@medusajs/ui"
+import { clx } from "@medusajs/ui"
 import SettlementAndDutiesBanner from "@modules/checkout/components/settlement-and-duties-banner"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -26,17 +26,16 @@ const Review = ({ cart }: { cart: any }) => {
   return (
     <div className="bg-transparent">
       <div className="flex flex-row items-center justify-between mb-6">
-        <Heading
-          level="h2"
+        <h2
           className={clx(
-            "flex flex-row font-display text-3xl font-light tracking-wide text-[#0A0A0A] gap-x-2 items-baseline",
+            "flex flex-row items-center gap-x-2 font-display text-xl text-[#0A0A0A]",
             {
               "opacity-50 pointer-events-none select-none": !isOpen,
             }
           )}
         >
           Review &amp; Confirm
-        </Heading>
+        </h2>
       </div>
 
       {isOpen && previousStepsCompleted && (

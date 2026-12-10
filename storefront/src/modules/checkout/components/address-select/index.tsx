@@ -43,7 +43,9 @@ const AddressSelect = ({
             <>
               <span className="block truncate">
                 {selectedAddress
-                  ? selectedAddress.address_1
+                  ? [selectedAddress.address_1, selectedAddress.address_2]
+                      .filter(Boolean)
+                      .join(", ")
                   : "Choose an address"}
               </span>
               <ChevronUpDown

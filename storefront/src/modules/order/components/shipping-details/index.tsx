@@ -27,8 +27,12 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
             {order.shipping_address?.last_name}
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.address_1}{" "}
-            {order.shipping_address?.address_2}
+            {[
+              order.shipping_address?.address_1,
+              order.shipping_address?.address_2,
+            ]
+              .filter(Boolean)
+              .join(", ")}
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.postal_code},{" "}

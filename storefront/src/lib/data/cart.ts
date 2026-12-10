@@ -458,43 +458,74 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
     }
-    const cartId = getCartId()
+    const cartId = await getCartId()
     if (!cartId) {
       throw new Error("No existing cart found when setting addresses")
     }
 
+    const getTrimmed = (key: string) =>
+      ((formData.get(key) as string | null) ?? "").trim()
+
+    const shippingAddress = {
+      first_name: getTrimmed("shipping_address.first_name"),
+      last_name: getTrimmed("shipping_address.last_name"),
+      address_1: getTrimmed("shipping_address.address_1"),
+      address_2: getTrimmed("shipping_address.address_2"),
+      company: "",
+      postal_code: getTrimmed("shipping_address.postal_code"),
+      city: getTrimmed("shipping_address.city"),
+      country_code: getTrimmed("shipping_address.country_code"),
+      province: getTrimmed("shipping_address.province"),
+      phone: getTrimmed("shipping_address.phone"),
+    }
+
+    if (!shippingAddress.address_1 || !shippingAddress.address_2) {
+      throw new Error(
+        "Please enter both your House / Apartment No. and Street & Area."
+      )
+    }
+
+    if (!shippingAddress.phone) {
+      throw new Error(
+        "Please enter a valid contact phone number for courier delivery."
+      )
+    }
+
     const data = {
-      shipping_address: {
-        first_name: formData.get("shipping_address.first_name"),
-        last_name: formData.get("shipping_address.last_name"),
-        address_1: formData.get("shipping_address.address_1"),
-        address_2: "",
-        company: formData.get("shipping_address.company"),
-        postal_code: formData.get("shipping_address.postal_code"),
-        city: formData.get("shipping_address.city"),
-        country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
-        phone: formData.get("shipping_address.phone"),
-      },
-      email: formData.get("email"),
+      shipping_address: shippingAddress,
+      email: getTrimmed("email"),
     } as any
 
     const sameAsBilling = formData.get("same_as_billing")
-    if (sameAsBilling === "on") data.billing_address = data.shipping_address
-
-    if (sameAsBilling !== "on")
-      data.billing_address = {
-        first_name: formData.get("billing_address.first_name"),
-        last_name: formData.get("billing_address.last_name"),
-        address_1: formData.get("billing_address.address_1"),
-        address_2: "",
-        company: formData.get("billing_address.company"),
-        postal_code: formData.get("billing_address.postal_code"),
-        city: formData.get("billing_address.city"),
-        country_code: formData.get("billing_address.country_code"),
-        province: formData.get("billing_address.province"),
-        phone: formData.get("billing_address.phone"),
+    if (sameAsBilling === "on") {
+      data.billing_address = { ...shippingAddress }
+    } else {
+      const billingAddress = {
+        first_name: getTrimmed("billing_address.first_name"),
+        last_name: getTrimmed("billing_address.last_name"),
+        address_1: getTrimmed("billing_address.address_1"),
+        address_2: getTrimmed("billing_address.address_2"),
+        company: "",
+        postal_code: getTrimmed("billing_address.postal_code"),
+        city: getTrimmed("billing_address.city"),
+        country_code: getTrimmed("billing_address.country_code"),
+        province: getTrimmed("billing_address.province"),
+        phone: getTrimmed("billing_address.phone"),
       }
+
+      if (!billingAddress.address_1 || !billingAddress.address_2) {
+        throw new Error(
+          "Please enter both Billing House / Apartment No. and Street & Area."
+        )
+      }
+
+      if (!billingAddress.phone) {
+        throw new Error("Please enter a valid billing contact phone number.")
+      }
+
+      data.billing_address = billingAddress
+    }
+
     await updateCart(data)
   } catch (e: any) {
     return e.message
