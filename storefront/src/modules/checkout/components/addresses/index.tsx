@@ -49,11 +49,12 @@ const Addresses = ({
         {!isOpen && cart?.shipping_address && (
           <Text>
             <button
+              type="button"
               onClick={handleEdit}
-              className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+              className="text-xs uppercase tracking-[0.18em] text-[#0A0A0A]/70 hover:text-[#0A0A0A] underline underline-offset-4"
               data-testid="edit-address-button"
             >
-              Edit
+              EDIT
             </button>
           </Text>
         )}

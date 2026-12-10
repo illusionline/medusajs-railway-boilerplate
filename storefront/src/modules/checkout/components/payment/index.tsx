@@ -136,11 +136,12 @@ const Payment = ({
         {!isOpen && paymentReady && (
           <Text>
             <button
+              type="button"
               onClick={handleEdit}
               className="text-xs uppercase tracking-[0.18em] text-[#0A0A0A]/70 hover:text-[#0A0A0A] underline underline-offset-4"
               data-testid="edit-payment-button"
             >
-              Edit
+              EDIT
             </button>
           </Text>
         )}

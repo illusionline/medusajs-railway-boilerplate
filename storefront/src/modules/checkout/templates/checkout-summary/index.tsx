@@ -16,7 +16,7 @@ const CheckoutSummary = ({ cart }: { cart: any }) => {
         <Divider className="my-6" />
         <ItemsPreviewTemplate cart={cart} />
         <Divider className="my-6" />
-        <CartTotals totals={cart} showAedSettlement />
+        <CartTotals totals={cart} />
       </div>
     </div>
   )

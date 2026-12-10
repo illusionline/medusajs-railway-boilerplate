@@ -16,14 +16,12 @@ import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
-  policyAccepted?: boolean
   bespokeConfirmed?: boolean
   "data-testid": string
 }
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
-  policyAccepted = false,
   bespokeConfirmed = false,
   "data-testid": dataTestId,
 }) => {
@@ -32,8 +30,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     !cart.shipping_address ||
     !cart.billing_address ||
     !cart.email ||
-    (cart.shipping_methods?.length ?? 0) < 1 ||
-    !policyAccepted
+    (cart.shipping_methods?.length ?? 0) < 1
 
   const paymentSession =
     cart.payment_collection?.payment_sessions?.find(
@@ -45,7 +42,6 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       return (
         <NgeniusPaymentButton
           notReady={notReady}
-          cart={cart}
           bespokeConfirmed={bespokeConfirmed}
           data-testid={dataTestId}
         />
@@ -63,7 +59,6 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       return (
         <ManualTestPaymentButton
           notReady={notReady}
-          cart={cart}
           bespokeConfirmed={bespokeConfirmed}
           data-testid={dataTestId}
         />
@@ -83,18 +78,16 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
 
 const NgeniusPaymentButton = ({
   notReady,
-  cart,
   bespokeConfirmed,
   "data-testid": dataTestId,
 }: {
   notReady: boolean
-  cart: HttpTypes.StoreCart
   bespokeConfirmed: boolean
   "data-testid"?: string
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const { displayCurrency, appliedRate, formatAED } = useDisplayCurrency()
+  const { displayCurrency, appliedRate } = useDisplayCurrency()
   const params = useParams()
   const countryCode = (params?.countryCode as string) || "ae"
 
@@ -133,12 +126,10 @@ const NgeniusPaymentButton = ({
           "w-full h-14 text-xs uppercase tracking-[0.24em] font-medium transition-colors duration-300 flex items-center justify-center",
           isButtonDisabled
             ? "bg-[#0A0A0A]/20 text-[#0A0A0A]/50 cursor-not-allowed"
-            : "bg-[#0A0A0A] text-[#FAF9F6] hover:bg-[#1A1A1A]"
+            : "bg-[#000000] text-white hover:bg-[#1A1A1A]"
         )}
       >
-        {submitting
-          ? "Redirecting to Secure Payment..."
-          : `Proceed to Card / Apple Pay · ${formatAED(cart?.total ?? 0)}`}
+        {submitting ? "PROCESSING..." : "PAY NOW"}
       </button>
       <ErrorMessage
         error={errorMessage}
@@ -161,7 +152,7 @@ const StripePaymentButton = ({
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const { displayCurrency, appliedRate, formatAED } = useDisplayCurrency()
+  const { displayCurrency, appliedRate } = useDisplayCurrency()
 
   const onPaymentCompleted = async () => {
     await placeOrder()
@@ -275,12 +266,10 @@ const StripePaymentButton = ({
           "w-full h-14 text-xs uppercase tracking-[0.24em] font-medium transition-colors duration-300 flex items-center justify-center",
           isButtonDisabled
             ? "bg-[#0A0A0A]/20 text-[#0A0A0A]/50 cursor-not-allowed"
-            : "bg-[#0A0A0A] text-[#FAF9F6] hover:bg-[#1A1A1A]"
+            : "bg-[#000000] text-white hover:bg-[#1A1A1A]"
         )}
       >
-        {submitting
-          ? "Processing Order..."
-          : `Place Order · ${formatAED(cart?.total ?? 0)}`}
+        {submitting ? "PROCESSING..." : "PAY NOW"}
       </button>
       <ErrorMessage
         error={errorMessage}
@@ -292,18 +281,16 @@ const StripePaymentButton = ({
 
 const ManualTestPaymentButton = ({
   notReady,
-  cart,
   bespokeConfirmed,
   "data-testid": dataTestId,
 }: {
   notReady: boolean
-  cart: HttpTypes.StoreCart
   bespokeConfirmed: boolean
   "data-testid"?: string
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const { displayCurrency, appliedRate, formatAED } = useDisplayCurrency()
+  const { displayCurrency, appliedRate } = useDisplayCurrency()
 
   const handlePayment = async () => {
     setSubmitting(true)
@@ -343,12 +330,10 @@ const ManualTestPaymentButton = ({
           "w-full h-14 text-xs uppercase tracking-[0.24em] font-medium transition-colors duration-300 flex items-center justify-center",
           isButtonDisabled
             ? "bg-[#0A0A0A]/20 text-[#0A0A0A]/50 cursor-not-allowed"
-            : "bg-[#0A0A0A] text-[#FAF9F6] hover:bg-[#1A1A1A]"
+            : "bg-[#000000] text-white hover:bg-[#1A1A1A]"
         )}
       >
-        {submitting
-          ? "Processing Order..."
-          : `Place Order · ${formatAED(cart?.total ?? 0)}`}
+        {submitting ? "PROCESSING..." : "PAY NOW"}
       </button>
       <ErrorMessage
         error={errorMessage}
