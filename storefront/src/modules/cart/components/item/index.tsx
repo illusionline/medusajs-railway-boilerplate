@@ -65,14 +65,19 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </LocalizedClientLink>
       </Table.Cell>
 
-      <Table.Cell className="text-left py-5 align-top">
-        <Text
-          className="font-display text-lg leading-snug text-[#0A0A0A]"
+      <Table.Cell className="text-left py-5 pr-4 align-top">
+        <p
+          className="font-display text-[12.5px] md:text-[13px] font-normal tracking-[0.04em] leading-snug text-[#111111]"
           data-testid="product-title"
         >
           {item.product_title || item.title}
-        </Text>
-        <LineItemOptions variant={item.variant} data-testid="product-variant" />
+        </p>
+        <div className="mt-0.5 [&_p]:!text-[11px] [&_p]:!text-[#767676] [&_p]:!leading-snug">
+          <LineItemOptions
+            variant={item.variant}
+            data-testid="product-variant"
+          />
+        </div>
         <LineItemMeasurements
           metadata={item.metadata as Record<string, unknown> | undefined}
           compact={type === "preview"}
