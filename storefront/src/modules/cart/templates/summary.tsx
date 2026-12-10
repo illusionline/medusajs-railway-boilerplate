@@ -2,7 +2,6 @@
 
 import CartTotals from "@modules/common/components/cart-totals"
 import Divider from "@modules/common/components/divider"
-import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
 
@@ -26,17 +25,16 @@ const Summary = ({ cart }: SummaryProps) => {
   const step = getCheckoutStep(cart)
 
   return (
-    <div className="flex flex-col gap-y-5">
-      <h2 className="font-display text-2xl small:text-3xl font-light tracking-wide text-[#0A0A0A]">
+    <div className="flex flex-col gap-y-4">
+      <h2 className="font-display text-xl text-[#0A0A0A]">
         Order Summary
       </h2>
-      <DiscountCode cart={cart} />
-      <Divider />
+      <Divider className="mt-0 border-[#0A0A0A]/10" />
       <CartTotals totals={cart} />
       <LocalizedClientLink
         href={"/checkout?step=" + step}
         data-testid="checkout-button"
-        className="w-full mt-2"
+        className="w-full mt-1"
       >
         <button
           type="button"
@@ -45,9 +43,6 @@ const Summary = ({ cart }: SummaryProps) => {
           Proceed to Checkout
         </button>
       </LocalizedClientLink>
-      <p className="text-[11px] text-[#0A0A0A]/55 text-center tracking-wide">
-        Worldwide DHL Express · Complimentary Atelier Packaging
-      </p>
     </div>
   )
 }

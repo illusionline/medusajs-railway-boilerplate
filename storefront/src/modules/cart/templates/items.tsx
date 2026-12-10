@@ -13,16 +13,16 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
   const items = cart?.items
   return (
     <div>
-      <div className="pb-6 flex items-baseline justify-between border-b border-[#0A0A0A]/10">
-        <h1 className="font-display text-3xl small:text-4xl font-light tracking-wide text-[#0A0A0A]">
+      <div className="pb-5 flex items-baseline justify-between border-b border-[#0A0A0A]/10">
+        <h1 className="font-display text-xl text-[#0A0A0A]">
           Shopping Bag
         </h1>
         {items && (
           <span className="text-xs uppercase tracking-[0.2em] text-[#0A0A0A]/55">
             {items.reduce((acc, i) => acc + i.quantity, 0)}{" "}
             {items.reduce((acc, i) => acc + i.quantity, 0) === 1
-              ? "Piece"
-              : "Pieces"}
+              ? "Item"
+              : "Items"}
           </span>
         )}
       </div>
@@ -30,11 +30,11 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
         <Table.Header className="border-t-0 bg-transparent">
           <Table.Row className="text-[#0A0A0A]/50 text-[11px] uppercase tracking-[0.18em] bg-transparent border-b border-[#0A0A0A]/10 hover:bg-transparent">
             <Table.HeaderCell className="!pl-0 font-normal">
-              Piece
+              Item
             </Table.HeaderCell>
             <Table.HeaderCell className="font-normal"></Table.HeaderCell>
             <Table.HeaderCell className="font-normal">Quantity</Table.HeaderCell>
-            <Table.HeaderCell className="hidden small:table-cell font-normal">
+            <Table.HeaderCell className="hidden small:table-cell text-right font-normal">
               Price
             </Table.HeaderCell>
             <Table.HeaderCell className="!pr-0 text-right font-normal">

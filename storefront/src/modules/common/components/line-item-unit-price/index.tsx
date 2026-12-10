@@ -31,7 +31,7 @@ const LineItemUnitPrice = ({
     forceAED ? formatAED(amt) : formatPrice(amt)
 
   return (
-    <div className="flex flex-col text-[#0A0A0A]/65 justify-center h-full">
+    <div className="flex flex-col items-end text-right text-[#0A0A0A]/65">
       {hasReducedPrice && (
         <>
           <p>
@@ -51,7 +51,7 @@ const LineItemUnitPrice = ({
         </>
       )}
       <span
-        className={clx("text-xs tracking-[0.04em]", {
+        className={clx("text-xs tracking-[0.04em] block", {
           "font-medium text-[#0A0A0A]": hasReducedPrice,
         })}
         data-testid="product-unit-price"

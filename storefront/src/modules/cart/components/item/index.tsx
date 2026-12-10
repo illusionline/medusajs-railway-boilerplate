@@ -107,7 +107,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       )}
 
       {type === "full" && (
-        <Table.Cell className="hidden small:table-cell py-5 align-top">
+        <Table.Cell className="hidden small:table-cell py-5 align-top text-right">
           <LineItemUnitPrice
             item={item}
             style="tight"
@@ -116,10 +116,10 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </Table.Cell>
       )}
 
-      <Table.Cell className="!pr-0 py-5 align-top">
-        <span
+      <Table.Cell className="!pr-0 py-5 align-top text-right">
+        <div
           className={clx("!pr-0", {
-            "flex flex-col items-end h-full justify-start": type === "preview",
+            "flex flex-col items-end justify-start": type === "preview",
           })}
         >
           {type === "preview" && (
@@ -137,7 +137,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             style="tight"
             currencyCode={currencyCode}
           />
-        </span>
+        </div>
       </Table.Cell>
     </Table.Row>
   )
