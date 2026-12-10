@@ -44,6 +44,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const maxQtyFromInventory = 10
   const maxQuantity = item.variant?.manage_inventory ? 10 : maxQtyFromInventory
 
+  const fullCellAlignClass =
+    "align-top pt-[58px] sm:pt-[72px] md:pt-[78px] pb-5"
+
   return (
     <Table.Row
       className="w-full bg-transparent border-b border-[#0A0A0A]/10 hover:bg-transparent"
@@ -52,7 +55,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       <Table.Cell
         className={clx("!pl-0 py-5", {
           "pr-4 w-24 align-top": type === "preview",
-          "w-[104px] sm:w-[134px] md:w-[140px] pr-4 sm:pr-6 align-middle":
+          "w-[122px] sm:w-[156px] md:w-[164px] pr-4 sm:pr-6 align-middle":
             type === "full",
         })}
       >
@@ -60,7 +63,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
           href={`/products/${item.product_handle}`}
           className={clx("flex shrink-0", {
             "w-16": type === "preview",
-            "w-[88px] sm:w-[110px] md:w-[116px]": type === "full",
+            "w-[106px] sm:w-[132px] md:w-[140px]": type === "full",
           })}
         >
           <Thumbnail
@@ -68,7 +71,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             images={item.variant?.product?.images}
             size="portrait"
             imageSizes={
-              type === "full" ? "(max-width: 640px) 96px, 140px" : "64px"
+              type === "full" ? "(max-width: 640px) 112px, 168px" : "64px"
             }
             alt={item.product_title || item.title || "ILLUSION Eveningwear"}
           />
@@ -76,17 +79,23 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       </Table.Cell>
 
       <Table.Cell
-        className={clx("text-left py-5 pr-4", {
-          "align-top": type === "preview",
-          "align-middle": type === "full",
+        className={clx("text-left pr-4", {
+          "py-5 align-top": type === "preview",
+          [fullCellAlignClass]: type === "full",
         })}
       >
-        <p
-          className="font-display text-[12.5px] md:text-[13px] font-normal tracking-[0.04em] leading-snug text-[#111111]"
-          data-testid="product-title"
+        <div
+          className={clx({
+            "min-h-[36px] flex items-center": type === "full",
+          })}
         >
-          {item.product_title || item.title}
-        </p>
+          <p
+            className="font-display text-[12.5px] md:text-[13px] font-normal tracking-[0.04em] leading-snug text-[#111111] m-0"
+            data-testid="product-title"
+          >
+            {item.product_title || item.title}
+          </p>
+        </div>
         <div className="mt-0.5 [&_p]:!text-[11px] [&_p]:!text-[#767676] [&_p]:!leading-snug">
           <LineItemOptions
             variant={item.variant}
@@ -100,13 +109,17 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       </Table.Cell>
 
       {type === "full" && (
-        <Table.Cell className="py-5 align-middle">
-          <div className="flex gap-2 items-center w-28">
-            <DeleteButton id={item.id} data-testid="product-delete-button" />
+        <Table.Cell className={fullCellAlignClass}>
+          <div className="h-[36px] flex items-center gap-2 w-28">
+            <DeleteButton
+              id={item.id}
+              className="h-[36px] flex items-center justify-center m-0 p-0 [&_button]:h-[36px] [&_button]:flex [&_button]:items-center [&_button]:justify-center [&_button]:m-0 [&_button]:p-0 [&_span:empty]:hidden"
+              data-testid="product-delete-button"
+            />
             <CartItemSelect
               value={item.quantity}
               onChange={(value) => changeQuantity(parseInt(value.target.value))}
-              className="w-14 h-10 p-4"
+              className="w-14 !h-[36px] !p-0 [&_select]:!h-[36px] [&_select]:!w-full [&_select]:!py-0 [&_select]:!pl-3.5 [&_select]:!pr-6"
               data-testid="product-select-button"
             >
               {Array.from(
@@ -127,24 +140,29 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       )}
 
       {type === "full" && (
-        <Table.Cell className="hidden small:table-cell py-5 align-middle text-right">
-          <LineItemUnitPrice
-            item={item}
-            style="tight"
-            currencyCode={currencyCode}
-          />
+        <Table.Cell
+          className={clx("hidden small:table-cell text-right", fullCellAlignClass)}
+        >
+          <div className="h-[36px] flex items-center justify-end">
+            <LineItemUnitPrice
+              item={item}
+              style="tight"
+              currencyCode={currencyCode}
+            />
+          </div>
         </Table.Cell>
       )}
 
       <Table.Cell
-        className={clx("!pr-0 py-5 text-right", {
-          "align-top": type === "preview",
-          "align-middle": type === "full",
+        className={clx("!pr-0 text-right", {
+          "py-5 align-top": type === "preview",
+          [fullCellAlignClass]: type === "full",
         })}
       >
         <div
           className={clx("!pr-0", {
             "flex flex-col items-end justify-start": type === "preview",
+            "h-[36px] flex items-center justify-end": type === "full",
           })}
         >
           {type === "preview" && (
