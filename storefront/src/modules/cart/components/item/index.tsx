@@ -49,23 +49,38 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       className="w-full bg-transparent border-b border-[#0A0A0A]/10 hover:bg-transparent"
       data-testid="product-row"
     >
-      <Table.Cell className="!pl-0 py-5 pr-4 w-24 align-top">
+      <Table.Cell
+        className={clx("!pl-0 py-5", {
+          "pr-4 w-24 align-top": type === "preview",
+          "w-[104px] sm:w-[134px] md:w-[140px] pr-4 sm:pr-6 align-middle":
+            type === "full",
+        })}
+      >
         <LocalizedClientLink
           href={`/products/${item.product_handle}`}
-          className={clx("flex", {
+          className={clx("flex shrink-0", {
             "w-16": type === "preview",
-            "small:w-20 w-14": type === "full",
+            "w-[88px] sm:w-[110px] md:w-[116px]": type === "full",
           })}
         >
           <Thumbnail
             thumbnail={item.thumbnail}
             images={item.variant?.product?.images}
             size="portrait"
+            imageSizes={
+              type === "full" ? "(max-width: 640px) 96px, 140px" : "64px"
+            }
+            alt={item.product_title || item.title || "ILLUSION Eveningwear"}
           />
         </LocalizedClientLink>
       </Table.Cell>
 
-      <Table.Cell className="text-left py-5 pr-4 align-top">
+      <Table.Cell
+        className={clx("text-left py-5 pr-4", {
+          "align-top": type === "preview",
+          "align-middle": type === "full",
+        })}
+      >
         <p
           className="font-display text-[12.5px] md:text-[13px] font-normal tracking-[0.04em] leading-snug text-[#111111]"
           data-testid="product-title"
@@ -85,7 +100,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       </Table.Cell>
 
       {type === "full" && (
-        <Table.Cell className="py-5 align-top">
+        <Table.Cell className="py-5 align-middle">
           <div className="flex gap-2 items-center w-28">
             <DeleteButton id={item.id} data-testid="product-delete-button" />
             <CartItemSelect
@@ -112,7 +127,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       )}
 
       {type === "full" && (
-        <Table.Cell className="hidden small:table-cell py-5 align-top text-right">
+        <Table.Cell className="hidden small:table-cell py-5 align-middle text-right">
           <LineItemUnitPrice
             item={item}
             style="tight"
@@ -121,7 +136,12 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </Table.Cell>
       )}
 
-      <Table.Cell className="!pr-0 py-5 align-top text-right">
+      <Table.Cell
+        className={clx("!pr-0 py-5 text-right", {
+          "align-top": type === "preview",
+          "align-middle": type === "full",
+        })}
+      >
         <div
           className={clx("!pr-0", {
             "flex flex-col items-end justify-start": type === "preview",

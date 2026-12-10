@@ -8,6 +8,7 @@ type ThumbnailProps = {
   thumbnail?: string | null
   images?: any[] | null
   size?: "small" | "medium" | "large" | "full" | "square" | "portrait"
+  imageSizes?: string
   isFeatured?: boolean
   alt?: string
   className?: string
@@ -18,6 +19,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   thumbnail,
   images,
   size = "small",
+  imageSizes,
   alt = "ILLUSION Eveningwear",
   className,
   "data-testid": dataTestid,
@@ -49,6 +51,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
         image={initialImage}
         secondaryImage={secondaryImage}
         size={size}
+        imageSizes={imageSizes}
         alt={alt}
       />
     </div>
@@ -59,11 +62,15 @@ const ImageOrPlaceholder = ({
   image,
   secondaryImage,
   size,
+  imageSizes,
   alt,
-}: Pick<ThumbnailProps, "size" | "alt"> & {
+}: Pick<ThumbnailProps, "size" | "imageSizes" | "alt"> & {
   image?: string
   secondaryImage?: string
 }) => {
+  const resolvedSizes =
+    imageSizes || "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+
   return image ? (
     <>
       <Image
@@ -72,7 +79,7 @@ const ImageOrPlaceholder = ({
         className="absolute inset-0 object-cover object-top"
         draggable={false}
         quality={85}
-        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+        sizes={resolvedSizes}
         fill
       />
       {secondaryImage && secondaryImage !== image && size === "full" && (
@@ -82,7 +89,7 @@ const ImageOrPlaceholder = ({
           className="absolute inset-0 object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-100"
           draggable={false}
           quality={85}
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          sizes={resolvedSizes}
           fill
         />
       )}
