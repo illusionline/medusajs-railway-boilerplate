@@ -576,11 +576,17 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
       )
     }
 
+    const {
+      force_new_link: _forceNewLink,
+      forceNewLink: _forceNewLinkCamel,
+      ...persistedInputData
+    } = (data || {}) as Record<string, unknown>
+
     return {
       id: order.reference,
       status: PaymentSessionStatus.PENDING,
       data: {
-        ...(data || {}),
+        ...persistedInputData,
         id: order.reference,
         session_id: data?.session_id,
         ngeniusOrderRef: order.reference,
@@ -588,6 +594,7 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
         amountInFils,
         currencyCode: "AED",
         ngeniusState: "STARTED",
+        mintedAt: new Date().toISOString(),
       },
     }
   }
@@ -604,9 +611,18 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
     const existingRef = data?.ngeniusOrderRef as string | undefined
     const existingUrl = data?.paymentUrl as string | undefined
     const existingState = String(data?.ngeniusState || "STARTED").toUpperCase()
+    const forceNewLink =
+      data?.force_new_link === true || data?.forceNewLink === true
 
-    // Reuse existing session if amount hasn't changed and session is still fresh
+    const {
+      force_new_link: _forceNewLink,
+      forceNewLink: _forceNewLinkCamel,
+      ...persistedInputData
+    } = (data || {}) as Record<string, unknown>
+
+    // Reuse existing session only when not forcing a fresh link, amount hasn't changed, and session is still fresh
     if (
+      !forceNewLink &&
       existingRef &&
       existingUrl &&
       currentAmountInFils === nextAmountInFils &&
@@ -615,7 +631,7 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
       return {
         status: PaymentSessionStatus.PENDING,
         data: {
-          ...(data || {}),
+          ...persistedInputData,
         },
       }
     }
@@ -623,20 +639,29 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
     const freshOrder = await this.createNgeniusOrder({
       cfg,
       amountInFils: nextAmountInFils,
-      data,
+      data: persistedInputData,
       context,
     })
+
+    const freshPaymentUrl = freshOrder._links?.payment?.href
+    if (!freshOrder.reference || !freshPaymentUrl) {
+      throw new MedusaError(
+        MedusaError.Types.UNEXPECTED_STATE,
+        "N-Genius order refresh did not include reference or Hosted Payment Page _links.payment.href."
+      )
+    }
 
     return {
       status: PaymentSessionStatus.PENDING,
       data: {
-        ...(data || {}),
+        ...persistedInputData,
         id: freshOrder.reference,
         ngeniusOrderRef: freshOrder.reference,
-        paymentUrl: freshOrder._links?.payment?.href,
+        paymentUrl: freshPaymentUrl,
         amountInFils: nextAmountInFils,
         currencyCode: "AED",
         ngeniusState: "STARTED",
+        mintedAt: new Date().toISOString(),
       },
     }
   }

@@ -143,6 +143,99 @@ export async function recordCheckoutPolicyConfirmation({
   })
 }
 
+/**
+ * Always mints a brand-new N-Genius Hosted Payment Page session & URL for the active cart.
+ * N-Genius Paypage v2 codes (`paypage.ngenius-payments.com/v2?code=...`) become invalid once
+ * opened and abandoned via the browser Back button, so we never reuse a previously generated URL.
+ */
+export async function refreshNgeniusPaymentLink(
+  cartId?: string
+): Promise<{ paymentUrl: string; ngeniusOrderRef?: string; cartId: string }> {
+  const id = cartId || (await getCartId())
+
+  if (!id) {
+    throw new Error("No active shopping bag found for N-Genius checkout.")
+  }
+
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  // Always read uncached cart state before minting a fresh Hosted Paypage session
+  const { cart } = await sdk.client
+    .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
+      method: "GET",
+      query: {
+        fields:
+          "id,total,email,*billing_address,*shipping_address,+metadata,*payment_collection,*payment_collection.payment_sessions",
+      },
+      headers,
+      cache: "no-store",
+    })
+    .catch(medusaError)
+
+  if (!cart) {
+    throw new Error("No active shopping bag found for N-Genius checkout.")
+  }
+
+  const resp = await sdk.store.payment
+    .initiatePaymentSession(
+      cart,
+      {
+        provider_id: "pp_ngenius_ngenius",
+        data: {
+          email: cart.email,
+          billing_address: cart.billing_address,
+          force_new_link: true,
+          attempt_ts: Date.now(),
+        },
+      },
+      {},
+      headers
+    )
+    .catch(medusaError)
+
+  const cartCacheTag = await getCacheTag("carts")
+  if (cartCacheTag) {
+    revalidateTag(cartCacheTag)
+  }
+
+  const freshSession =
+    resp?.payment_collection?.payment_sessions?.find(
+      (s) =>
+        s.provider_id === "pp_ngenius_ngenius" && s.status === "pending"
+    ) ||
+    resp?.payment_collection?.payment_sessions?.find(
+      (s) => s.provider_id === "pp_ngenius_ngenius"
+    )
+
+  const paymentUrl = (
+    (freshSession?.data?.paymentUrl as string | undefined) ||
+    (freshSession?.data?.payment_url as string | undefined) ||
+    ""
+  ).trim()
+
+  const ngeniusOrderRef =
+    (
+      (freshSession?.data?.ngeniusOrderRef as string | undefined) ||
+      (freshSession?.data?.order_reference as string | undefined) ||
+      (freshSession?.data?.id as string | undefined) ||
+      ""
+    ).trim() || undefined
+
+  if (!paymentUrl) {
+    throw new Error(
+      "Unable to initialize Network International Hosted Payment Page URL."
+    )
+  }
+
+  return {
+    paymentUrl,
+    ngeniusOrderRef,
+    cartId: cart.id,
+  }
+}
+
 export async function prepareNgeniusCheckoutRedirect({
   countryCode,
   bespokeConfirmed,
@@ -160,66 +253,11 @@ export async function prepareNgeniusCheckoutRedirect({
     appliedFxRate,
   })
 
-  const cart = await retrieveCart(
-    undefined,
-    "id,total,email,*billing_address,*shipping_address,+metadata,*payment_collection,*payment_collection.payment_sessions"
-  )
-
-  if (!cart) {
-    throw new Error("No active shopping bag found for N-Genius checkout.")
-  }
-
-  const expectedFils = Math.round(Number(cart.total ?? 0) * 100)
-  const existingNgeniusSession =
-    cart.payment_collection?.payment_sessions?.find(
-      (s) =>
-        s.provider_id === "pp_ngenius_ngenius" && s.status === "pending"
-    )
-
-  let paymentUrl = existingNgeniusSession?.data?.paymentUrl as
-    | string
-    | undefined
-  let ngeniusOrderRef = existingNgeniusSession?.data?.ngeniusOrderRef as
-    | string
-    | undefined
-  const sessionState = String(
-    existingNgeniusSession?.data?.ngeniusState || "STARTED"
-  ).toUpperCase()
-  const sessionFils = Number(existingNgeniusSession?.data?.amountInFils ?? -1)
-
-  // Initialize or refresh N-Genius HPP session if missing, amount changed, or prior attempt was already consumed
-  if (
-    !paymentUrl ||
-    sessionFils !== expectedFils ||
-    (sessionState !== "STARTED" && sessionState !== "AWAIT_3DS")
-  ) {
-    const resp = await initiatePaymentSession(cart, {
-      provider_id: "pp_ngenius_ngenius",
-      data: {
-        email: cart.email,
-        billing_address: cart.billing_address,
-      },
-    })
-
-    const refreshedSession = resp.payment_collection?.payment_sessions?.find(
-      (s) =>
-        s.provider_id === "pp_ngenius_ngenius" && s.status === "pending"
-    )
-
-    paymentUrl = refreshedSession?.data?.paymentUrl as string | undefined
-    ngeniusOrderRef = refreshedSession?.data?.ngeniusOrderRef as
-      | string
-      | undefined
-  }
-
-  if (!paymentUrl) {
-    throw new Error(
-      "Unable to initialize Network International Hosted Payment Page URL."
-    )
-  }
+  const { paymentUrl, ngeniusOrderRef, cartId } =
+    await refreshNgeniusPaymentLink()
 
   await setNgeniusCheckoutContext({
-    cartId: cart.id,
+    cartId,
     countryCode: countryCode || "ae",
     ngeniusOrderRef,
   })

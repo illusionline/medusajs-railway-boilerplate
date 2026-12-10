@@ -10,8 +10,8 @@ import {
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
-import { useParams } from "next/navigation"
-import React, { useState } from "react"
+import { useParams, useRouter } from "next/navigation"
+import React, { useEffect, useState } from "react"
 import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
@@ -89,9 +89,37 @@ const NgeniusPaymentButton = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const { displayCurrency, appliedRate } = useDisplayCurrency()
   const params = useParams()
+  const router = useRouter()
   const countryCode = (params?.countryCode as string) || "ae"
 
+  // Reset button state & refresh RSC cart props when returning from N-Genius via browser Back (including Safari/Chrome bfcache)
+  useEffect(() => {
+    setSubmitting(false)
+    setErrorMessage(null)
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      const navEntry =
+        typeof performance !== "undefined"
+          ? (performance.getEntriesByType("navigation")[0] as
+              | PerformanceNavigationTiming
+              | undefined)
+          : undefined
+
+      if (event.persisted || navEntry?.type === "back_forward") {
+        setSubmitting(false)
+        setErrorMessage(null)
+        router.refresh()
+      }
+    }
+
+    window.addEventListener("pageshow", handlePageShow)
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow)
+    }
+  }, [router])
+
   const handleRedirectToNgenius = async () => {
+    if (submitting) return
     setSubmitting(true)
     setErrorMessage(null)
 
