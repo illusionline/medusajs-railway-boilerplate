@@ -8,6 +8,10 @@ import {
   stripCatalogIdentifiers,
 } from "@lib/util/clean-editorial-text"
 import { HttpTypes } from "@medusajs/types"
+import {
+  getHeroManifestEntries,
+  lookupHeroManifestAsset,
+} from "./hero-manifest"
 
 const DEFAULT_EDITORIAL_FALLBACK = "/images/hero-editorial.jpg"
 const DEFAULT_HERO_KICKER = "COLLECTION I — NOCTURNE"
@@ -16,7 +20,7 @@ const DEFAULT_HERO_SUBTITLE =
   "Sculpted evening silhouettes crafted\nwith architectural precision."
 const DEFAULT_HERO_CTA = "SHOP THE GOWN"
 
-const IMAGE_EXT_REGEX = /\.(webp|jpg|jpeg|png)$/i
+const IMAGE_EXT_REGEX = /\.(webp|avif|jpg|jpeg|png)$/i
 
 export type HeroJsonConfig = {
   handle?: string
@@ -34,7 +38,13 @@ export type ResolvedHomepageHero = {
   heroProduct: HttpTypes.StoreProduct | null
   href: string
   desktopImage: string
+  desktopWidth: number
+  desktopHeight: number
+  desktopBlurDataURL: string | null
   mobileImage: string
+  mobileWidth: number
+  mobileHeight: number
+  mobileBlurDataURL: string | null
   objectPosition: string | null
   imageAlt: string
   kicker: string
@@ -62,7 +72,8 @@ type ScannedHeroDirectory = {
 
 function getExtRank(filename: string): number {
   const lower = filename.toLowerCase()
-  if (lower.endsWith(".webp")) return 4
+  if (lower.endsWith(".webp")) return 5
+  if (lower.endsWith(".avif")) return 4
   if (lower.endsWith(".jpg")) return 3
   if (lower.endsWith(".jpeg")) return 2
   if (lower.endsWith(".png")) return 1
@@ -99,55 +110,93 @@ function scanHeroDirectory(): ScannedHeroDirectory {
   }
 
   const dir = resolveHeroPublicDirectory()
-  if (!dir) return empty
 
   // Optional hero.json override
-  const heroJsonPath = path.join(dir, "hero.json")
-  try {
-    if (fs.existsSync(heroJsonPath)) {
-      const raw = fs.readFileSync(heroJsonPath, "utf8").trim()
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          empty.heroJson = parsed as HeroJsonConfig
+  if (dir) {
+    const heroJsonPath = path.join(dir, "hero.json")
+    try {
+      if (fs.existsSync(heroJsonPath)) {
+        const raw = fs.readFileSync(heroJsonPath, "utf8").trim()
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            empty.heroJson = parsed as HeroJsonConfig
+          }
         }
       }
-    }
-  } catch {
-    // ignore malformed hero.json and continue safe filename scan
-  }
-
-  let entries: string[] = []
-  try {
-    entries = fs.readdirSync(dir)
-  } catch {
-    return empty
-  }
-
-  const fileInfos: Array<{
-    name: string
-    mtimeMs: number
-    extRank: number
-  }> = []
-
-  for (const name of entries) {
-    if (!name || name.startsWith(".")) continue
-    const lower = name.toLowerCase()
-    if (lower === "readme.md" || lower === "hero.json") continue
-    if (!IMAGE_EXT_REGEX.test(name)) continue
-
-    try {
-      const stat = fs.statSync(path.join(dir, name))
-      if (!stat.isFile()) continue
-      fileInfos.push({
-        name,
-        mtimeMs: stat.mtimeMs,
-        extRank: getExtRank(name),
-      })
     } catch {
-      // ignore unreadable entry
+      // ignore malformed hero.json and continue safe filename scan
     }
   }
+
+  // Deduplicate by lowercase basename (preferring build-time pre-optimized .webp entries)
+  const dedupedByStem = new Map<
+    string,
+    {
+      name: string
+      publicPath: string
+      mtimeMs: number
+      extRank: number
+    }
+  >()
+
+  for (const entry of getHeroManifestEntries()) {
+    const stem = entry.filename.replace(IMAGE_EXT_REGEX, "")
+    const key = stem.toLowerCase()
+    if (!key) continue
+    dedupedByStem.set(key, {
+      name: entry.filename,
+      publicPath: entry.src,
+      mtimeMs: 0,
+      extRank: getExtRank(entry.filename),
+    })
+  }
+
+  if (dir) {
+    let entries: string[] = []
+    try {
+      entries = fs.readdirSync(dir)
+    } catch {
+      entries = []
+    }
+
+    for (const name of entries) {
+      if (!name || name.startsWith(".")) continue
+      const lower = name.toLowerCase()
+      if (lower === "readme.md" || lower === "hero.json") continue
+      if (!IMAGE_EXT_REGEX.test(name)) continue
+
+      try {
+        const stat = fs.statSync(path.join(dir, name))
+        if (!stat.isFile()) continue
+        const stem = name.replace(IMAGE_EXT_REGEX, "")
+        const key = stem.toLowerCase()
+        if (!key) continue
+
+        const manifestMatch = lookupHeroManifestAsset(name)
+        const rank = getExtRank(name)
+        const existing = dedupedByStem.get(key)
+
+        if (!existing || rank > existing.extRank) {
+          dedupedByStem.set(key, {
+            name: manifestMatch?.filename || name,
+            publicPath:
+              manifestMatch && manifestMatch.filename.toLowerCase() === lower
+                ? manifestMatch.src
+                : `/images/hero/${name}`,
+            mtimeMs: stat.mtimeMs,
+            extRank: rank,
+          })
+        } else if (rank === existing.extRank && stat.mtimeMs > existing.mtimeMs) {
+          existing.mtimeMs = stat.mtimeMs
+        }
+      } catch {
+        // ignore unreadable entry
+      }
+    }
+  }
+
+  const fileInfos = Array.from(dedupedByStem.values())
 
   // Sort all discovered images newest-first (deterministic tie-breaker on extension rank)
   fileInfos.sort((a, b) => {
@@ -163,7 +212,7 @@ function scanHeroDirectory(): ScannedHeroDirectory {
   const handleDesktopCandidates: HandleDesktopCandidate[] = []
 
   for (const info of fileInfos) {
-    const publicPath = `/images/hero/${info.name}`
+    const publicPath = info.publicPath
     const stem = info.name.replace(IMAGE_EXT_REGEX, "")
     const lowerStem = stem.toLowerCase()
 
@@ -253,6 +302,12 @@ function normalizeHeroAssetPath(raw?: string | null): string | null {
   if (!raw || typeof raw !== "string") return null
   const trimmed = raw.trim()
   if (!trimmed) return null
+
+  const manifestEntry = lookupHeroManifestAsset(trimmed)
+  if (manifestEntry) {
+    return manifestEntry.src
+  }
+
   if (
     trimmed.startsWith("/") ||
     trimmed.startsWith("http://") ||
@@ -376,7 +431,7 @@ function buildResolvedHero({
     ""
   const thumbnailUrl = heroProduct?.thumbnail?.trim() || ""
 
-  const desktopImage =
+  const rawDesktopImage =
     normalizeHeroAssetPath(overrides?.desktopImage) ||
     metaDesktop ||
     (effectiveHandle ? scanned.desktopByHandle.get(effectiveHandle) : null) ||
@@ -385,12 +440,18 @@ function buildResolvedHero({
     thumbnailUrl ||
     DEFAULT_EDITORIAL_FALLBACK
 
+  const desktopManifest = lookupHeroManifestAsset(rawDesktopImage)
+  const desktopImage = desktopManifest?.src || rawDesktopImage
+  const desktopWidth = desktopManifest?.width || 2880
+  const desktopHeight = desktopManifest?.height || 1440
+  const desktopBlurDataURL = desktopManifest?.blurDataURL || null
+
   // Mobile 4:5 resolution:
   // 1) Explicit override / metadata
   // 2) <handle>--mobile.<ext>
   // 3) hero-mobile.<ext>
   // 4) Matched product's own native 4:5 gallery portrait (images[0].url || thumbnail)
-  const mobileImage =
+  const rawMobileImage =
     normalizeHeroAssetPath(overrides?.mobileImage) ||
     metaMobile ||
     (effectiveHandle ? scanned.mobileByHandle.get(effectiveHandle) : null) ||
@@ -398,6 +459,18 @@ function buildResolvedHero({
     firstGalleryUrl ||
     thumbnailUrl ||
     desktopImage
+
+  const mobileManifest = lookupHeroManifestAsset(rawMobileImage)
+  const mobileImage = mobileManifest?.src || rawMobileImage
+  const mobileWidth =
+    mobileManifest?.width ||
+    (mobileImage === desktopImage ? desktopWidth : 1080)
+  const mobileHeight =
+    mobileManifest?.height ||
+    (mobileImage === desktopImage ? desktopHeight : 1350)
+  const mobileBlurDataURL =
+    mobileManifest?.blurDataURL ||
+    (mobileImage === desktopImage ? desktopBlurDataURL : null)
 
   // Kicker
   const overrideKicker =
@@ -480,13 +553,19 @@ function buildResolvedHero({
 
   const imageAlt =
     title.replace(/\s+/g, " ").trim() ||
-    "ILLUSION — Official Online Atelier"
+    "ILLUSION — Eveningwear & Ready-to-Wear"
 
   return {
     heroProduct,
     href,
     desktopImage,
+    desktopWidth,
+    desktopHeight,
+    desktopBlurDataURL,
     mobileImage,
+    mobileWidth,
+    mobileHeight,
+    mobileBlurDataURL,
     objectPosition,
     imageAlt,
     kicker,

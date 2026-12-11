@@ -9,11 +9,12 @@
   ],
   "scripts": {
     "dev": "next dev --turbopack -p 8000",
+    "prebuild": "node scripts/optimize-heroes.mjs",
     "build": "next build",
     "start": "next start -p 8000",
     "lint": "next lint",
     "analyze": "ANALYZE=true next build",
-    "build:railway": "sh ./check-backend.sh && next build"
+    "build:railway": "sh ./check-backend.sh && node scripts/optimize-heroes.mjs && next build"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.0",
@@ -32,6 +33,7 @@
     "react-country-flag": "^3.1.0",
     "react-dom": "19.0.4",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "tailwindcss-radix": "^2.8.0",
     "webpack": "^5"
   },

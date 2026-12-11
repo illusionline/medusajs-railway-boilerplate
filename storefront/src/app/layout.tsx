@@ -32,8 +32,8 @@ const jost = Jost({
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
   title: {
-    default: "ILLUSION — Official Online Atelier | illusionline.com",
-    template: "%s | ILLUSION — Official Online Atelier | illusionline.com",
+    default: "ILLUSION — Eveningwear & Ready-to-Wear",
+    template: "%s | ILLUSION — Eveningwear & Ready-to-Wear",
   },
   description:
     "ILLUSION (@illusion.line) — Official Online Store at illusionline.com. Architectural Ready-to-Wear Eveningwear.",

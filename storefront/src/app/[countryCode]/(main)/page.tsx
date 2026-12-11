@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: {
-    absolute: "ILLUSION — Official Online Atelier | illusionline.com",
+    absolute: "ILLUSION — Eveningwear & Ready-to-Wear",
   },
   description:
     "ILLUSION (@illusion.line) — Official Online Store at illusionline.com. Architectural Ready-to-Wear Eveningwear.",
@@ -424,7 +424,13 @@ export default async function Home(props: {
       <Hero
         href={resolvedHero.href}
         desktopImage={resolvedHero.desktopImage}
+        desktopWidth={resolvedHero.desktopWidth}
+        desktopHeight={resolvedHero.desktopHeight}
+        desktopBlurDataURL={resolvedHero.desktopBlurDataURL}
         mobileImage={resolvedHero.mobileImage}
+        mobileWidth={resolvedHero.mobileWidth}
+        mobileHeight={resolvedHero.mobileHeight}
+        mobileBlurDataURL={resolvedHero.mobileBlurDataURL}
         objectPosition={resolvedHero.objectPosition}
         imageAlt={resolvedHero.imageAlt}
         kicker={resolvedHero.kicker}
