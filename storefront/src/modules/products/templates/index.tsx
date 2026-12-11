@@ -37,13 +37,13 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         className="w-full max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-[58%_42%] large:grid-cols-[60%_40%] items-start border-b border-[#E5E5E5]"
         data-testid="product-container"
       >
-        {/* Left Sticky Image Column (flush beneath 140px 3-tier Ultimate Black header on >=1024px) */}
-        <div className="w-full lg:sticky lg:top-[140px] border-b lg:border-b-0 lg:border-r border-[#E5E5E5]">
+        {/* Left Sticky Image Column (full-bleed 4:5 swipe gallery <1024px; sticky vertical editorial stack >=1024px) */}
+        <div className="w-full min-w-0 px-0 lg:sticky lg:top-[140px] lg:border-r border-[#E5E5E5]">
           <ImageGallery images={images} productTitle={cleanHeading} />
         </div>
 
         {/* Right Info Column (normal document flow — scrolls whole page naturally) */}
-        <div className="w-full px-5 py-10 lg:px-10 medium:px-14 large:px-16 lg:py-12 flex flex-col bg-white">
+        <div className="w-full px-5 pt-6 pb-10 lg:px-10 medium:px-14 large:px-16 lg:py-12 flex flex-col bg-white">
           <div className="flex flex-col gap-y-2.5">
             <div className="flex items-center gap-x-2 text-[11px] uppercase tracking-[0.14em] text-[#0A0A0A]/55">
               <LocalizedClientLink
