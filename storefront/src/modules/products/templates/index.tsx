@@ -67,9 +67,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
             <ProductActions product={product} region={region} />
           </div>
 
-          <div className="mt-6">
-            <ProductTabs product={product} />
-          </div>
+          <ProductTabs product={product} />
         </div>
       </div>
 

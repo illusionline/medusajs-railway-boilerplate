@@ -69,55 +69,6 @@ const checkVariantInStock = (
   return false
 }
 
-function splitEditorialDescription(product: HttpTypes.StoreProduct): {
-  productIdLine: string | null
-  bodyLines: string
-} {
-  const rawDesc = (product.description || "").trim()
-  const explicitMetaId =
-    typeof product.metadata?.product_id === "string" &&
-    product.metadata.product_id.trim()
-      ? product.metadata.product_id.trim()
-      : null
-
-  if (!rawDesc) {
-    return {
-      productIdLine: explicitMetaId
-        ? `Product ID : #${explicitMetaId.replace(/^#/, "")}`
-        : null,
-      bodyLines: "",
-    }
-  }
-
-  const lines = rawDesc.split(/\r?\n/)
-  let extractedIdLine: string | null = null
-  const remainingLines: string[] = []
-
-  for (const line of lines) {
-    const trimmed = line.trim()
-    if (
-      !extractedIdLine &&
-      /^Product\s*ID\s*:?\s*#?[A-Za-z0-9_-]+/i.test(trimmed)
-    ) {
-      extractedIdLine = trimmed
-      continue
-    }
-    remainingLines.push(line)
-  }
-
-  const cleanBody = remainingLines.join("\n").replace(/^\s+/, "").trim()
-  const finalIdLine =
-    extractedIdLine ||
-    (explicitMetaId
-      ? `Product ID : #${explicitMetaId.replace(/^#/, "")}`
-      : null)
-
-  return {
-    productIdLine: finalIdLine,
-    bodyLines: cleanBody,
-  }
-}
-
 export default function ProductActions({
   product,
   disabled,
@@ -317,11 +268,6 @@ export default function ProductActions({
       ? options[sizeOption.id]
       : fallbackStandardSize
 
-  const { productIdLine, bodyLines } = useMemo(
-    () => splitEditorialDescription(product),
-    [product]
-  )
-
   return (
     <div className="flex flex-col">
       {/* 3. Live Regional / AED Price */}
@@ -419,65 +365,50 @@ export default function ProductActions({
             })}
           </div>
 
-          <p className="text-[11px] text-[#0A0A0A]/60">
-            True to ILLUSION sizing. Refer to the Measurement Guide above to
-            find your exact fit.
+          <p
+            className="text-[11.5px] text-[#767676] leading-normal"
+            data-testid="pdp-fit-note"
+          >
+            Refer to Measurement Guide for exact fit.
           </p>
         </div>
 
-        {/* Primary Add to Bag CTA (#000000 Ultimate Black) */}
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={!inStock || !selectedVariant || !!disabled || isAdding}
-          data-testid="add-product-button"
-          className={clx(
-            "w-full h-13 py-4 text-[11px] uppercase tracking-[0.2em] font-medium transition-colors duration-200 flex items-center justify-center",
-            !inStock || !selectedVariant || !!disabled
-              ? "bg-[#E5E5E5] text-[#0A0A0A]/45 cursor-not-allowed"
-              : "bg-[#000000] text-white hover:bg-neutral-800"
-          )}
-        >
-          {isAdding
-            ? "Adding to Bag..."
-            : !selectedVariant
-            ? "Select Size"
-            : !inStock
-            ? "Currently Unavailable"
-            : "Add to Bag"}
-        </button>
+        {/* Primary Add to Bag CTA (#000000 Ultimate Black) + Centered Delivery Lines Matching /cart */}
+        <div>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!inStock || !selectedVariant || !!disabled || isAdding}
+            data-testid="add-product-button"
+            className={clx(
+              "w-full h-13 py-4 text-[11px] uppercase tracking-[0.2em] font-medium transition-colors duration-200 flex items-center justify-center",
+              !inStock || !selectedVariant || !!disabled
+                ? "bg-[#E5E5E5] text-[#0A0A0A]/45 cursor-not-allowed"
+                : "bg-[#000000] text-white hover:bg-neutral-800"
+            )}
+          >
+            {isAdding
+              ? "Adding to Bag..."
+              : !selectedVariant
+              ? "Select Size"
+              : !inStock
+              ? "Currently Unavailable"
+              : "Add to Bag"}
+          </button>
 
-        {/* Subtle Client Care Reassurance */}
-        <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#0A0A0A]/55 pt-1">
-          <span>Complimentary UAE Courier</span>
-          <span>|</span>
-          <span>DHL Express Worldwide ($25)</span>
+          <div
+            className="mt-4 mb-6 text-center space-y-1"
+            data-testid="pdp-delivery-caption"
+          >
+            <p className="text-[10.5px] uppercase tracking-[0.12em] text-[#767676] leading-relaxed">
+              COMPLIMENTARY UAE COURIER DELIVERY
+            </p>
+            <p className="text-[10.5px] uppercase tracking-[0.12em] text-[#767676] leading-relaxed">
+              WORLDWIDE DHL EXPRESS ($25)
+            </p>
+          </div>
         </div>
       </div>
-
-      {/* 5. Editorial Description & Product ID Block (Product ID placed below bullets) */}
-      {(bodyLines || productIdLine) && (
-        <div
-          className="mt-8 pt-7 border-t border-[#EAEAEA]"
-          data-testid="product-description"
-        >
-          {bodyLines && (
-            <p className="text-xs leading-[1.7] text-[#0A0A0A]/80 whitespace-pre-line font-normal">
-              {bodyLines}
-            </p>
-          )}
-          {productIdLine && (
-            <p
-              className={clx(
-                "text-[11px] uppercase tracking-[0.12em] text-[#555555] font-medium",
-                bodyLines ? "mt-5" : ""
-              )}
-            >
-              {productIdLine}
-            </p>
-          )}
-        </div>
-      )}
     </div>
   )
 }
