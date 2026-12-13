@@ -34,7 +34,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
     <div className="bg-white text-[#0A0A0A]">
       {/* 2-Column Luxury Product Layout */}
       <div
-        className="w-full max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-[58%_42%] large:grid-cols-[60%_40%] items-start border-b border-[#E5E5E5]"
+        className="w-full max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-[58%_42%] large:grid-cols-[60%_40%] items-start"
         data-testid="product-container"
       >
         {/* Left Sticky Image Column (full-bleed 4:5 swipe gallery <1024px; sticky vertical editorial stack >=1024px) */}

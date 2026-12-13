@@ -2,7 +2,6 @@
 
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { parseProductDescription } from "@modules/products/util/parse-product-description"
 import React, { useEffect, useMemo, useState } from "react"
 
@@ -158,10 +157,7 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
                   : ""
               )}
             >
-              <p>
-                True to ILLUSION sizing. Consult the Measurement Guide for exact
-                garment/body measurements.
-              </p>
+              <p>Refer to Measurement Guide for exact fit.</p>
               {productIdLine && (
                 <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-[#767676]">
                   {productIdLine}
@@ -172,7 +168,7 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
         )}
       </div>
 
-      {/* Row 3 — DELIVERY & RETURNS (COLLAPSED by default, displays +) */}
+      {/* Row 3 — DELIVERY (COLLAPSED by default, displays +) */}
       <div
         className="border-b border-[#E5E5E5]"
         data-testid="pdp-accordion-delivery"
@@ -186,7 +182,7 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
           className="w-full py-4 flex items-center justify-between text-left group focus:outline-none"
         >
           <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#111111]">
-            DELIVERY &amp; RETURNS
+            DELIVERY
           </span>
           <span
             aria-hidden="true"
@@ -204,17 +200,17 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
           >
             <p>
               <strong className="font-medium text-[#111111]">
-                Processing Time:
-              </strong>{" "}
-              Orders take 1–5 business days for processing and quality
-              inspection prior to courier dispatch, depending on availability.
-            </p>
-            <p>
-              <strong className="font-medium text-[#111111]">
                 UAE Delivery:
               </strong>{" "}
               Complimentary courier delivery across the United Arab Emirates
-              (1–2 business days from dispatch within the UAE &amp; GCC).
+              (1–2 business days from dispatch within the UAE).
+            </p>
+            <p>
+              <strong className="font-medium text-[#111111]">
+                GCC Delivery:
+              </strong>{" "}
+              Flat-rate express delivery at $25 (2–3 business days from
+              dispatch).
             </p>
             <p>
               <strong className="font-medium text-[#111111]">
@@ -222,42 +218,6 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
               </strong>{" "}
               Worldwide DHL Express flat-rate delivery at $25 (2–5 business days
               from dispatch).
-            </p>
-            <p>
-              <strong className="font-medium text-[#111111]">
-                Duties &amp; Taxes:
-              </strong>{" "}
-              International orders outside the UAE ship DDU (Delivered Duty
-              Unpaid); destination import duties, local VAT/GST, and customs
-              clearance fees are the responsibility of the recipient.
-            </p>
-            <p>
-              <strong className="font-medium text-[#111111]">
-                Returns &amp; Exchanges:
-              </strong>{" "}
-              Unworn, unaltered garments with all original tags and attached
-              security return ribbon intact may be requested within 15 days of
-              delivery for ILLUSIONLINE Store Credit (in AED) or a standard size
-              exchange (32–46, subject to stock). Cash or card refunds are not
-              issued for change of mind or size selection, and shipping/customs
-              charges are non-refundable.
-            </p>
-            <p className="pt-1 text-[12px] text-[#666666]">
-              View our full{" "}
-              <LocalizedClientLink
-                href="/policies/shipping-policy"
-                className="text-[#111111] underline underline-offset-4 hover:opacity-70 transition-opacity"
-              >
-                Shipping &amp; Customs Policy
-              </LocalizedClientLink>{" "}
-              and{" "}
-              <LocalizedClientLink
-                href="/policies/refund-policy"
-                className="text-[#111111] underline underline-offset-4 hover:opacity-70 transition-opacity"
-              >
-                Refund &amp; Returns Policy
-              </LocalizedClientLink>
-              .
             </p>
           </div>
         )}
