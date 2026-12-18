@@ -1,3 +1,7 @@
+import { FileTypes } from "@medusajs/framework/types"
+import crypto from "crypto"
+import sharp from "sharp"
+
 export type ShopifyVariant = {
   id: number | string
   product_id?: number | string
@@ -58,6 +62,19 @@ export type NormalizedMedusaVariant = {
   }>
 }
 
+export const STANDARD_RTW_SIZES = [
+  "32",
+  "34",
+  "36",
+  "38",
+  "40",
+  "42",
+  "44",
+  "46",
+] as const
+
+const STANDARD_RTW_SIZE_SET = new Set<string>(STANDARD_RTW_SIZES)
+
 const NAMED_HTML_ENTITIES: Record<string, string> = {
   nbsp: " ",
   amp: "&",
@@ -75,6 +92,7 @@ const NAMED_HTML_ENTITIES: Record<string, string> = {
   rdquo: "”",
   hellip: "…",
   bull: "•",
+  middot: "·",
   deg: "°",
   copy: "©",
   reg: "®",
@@ -86,18 +104,34 @@ const NAMED_HTML_ENTITIES: Record<string, string> = {
   ccedil: "ç",
 }
 
-const CUSTOM_KEYWORDS = [
-  "custom",
-  "made-to-measure",
-  "made to measure",
-  "bespoke",
-  "mtm",
-]
+const CUSTOM_VARIANT_REGEX =
+  /custom|bespoke|mtm|made[\s_-]*to[\s_-]*(?:measure|order)/i
 
-function isCustomValue(val?: string | null): boolean {
+/**
+ * Matches legacy Made-to-Measure, custom tailoring, custom measurement, and 6–8 week lead-time sentences/bullets
+ * while leaving architectural garment silhouette descriptions (e.g. "Tailored bodice", "Precision-tailored column") intact.
+ */
+const LEGACY_MTM_COPY_REGEX =
+  /\b(?:made[\s-]*to[\s-]*(?:measure|order)|custom\s+(?:size|sizing|measurements?|tailoring|tailored|fit|orders?|made)|bespoke(?:\s+\w+)?|mtm|(?:4|5|6|8)[\s–-]+(?:6|8|10|12)\s*weeks?|atelier\s+(?:production|bespoke|sizing|tailoring|commission)|complimentary\s+adjustments?\s+available|refer\s+to\s+(?:the\s+)?(?:size\s+chart|measurement\s+guide)[^.!?\n]*custom)/i
+
+export function isCustomOrMtmVariantLabel(val?: string | null): boolean {
   if (!val) return false
-  const lower = val.trim().toLowerCase()
-  return CUSTOM_KEYWORDS.some((kw) => lower === kw || lower.includes(kw))
+  return CUSTOM_VARIANT_REGEX.test(val.trim())
+}
+
+/**
+ * Identifies zero-image Shopify shipping-fee utility placeholders (e.g. `additional-shipping-charge-us`)
+ * so they never pollute the ILLUSION Ready-to-Wear dress catalog.
+ */
+export function isNonCatalogUtilityProduct(
+  product: Pick<ShopifyProduct, "handle" | "title" | "images">
+): boolean {
+  const imageCount = Array.isArray(product.images) ? product.images.length : 0
+  if (imageCount > 0) return false
+  const combined = `${product.handle || ""} ${product.title || ""}`.trim()
+  return /(?:additional|aramex|dhl|express)?[\s_-]*shipping[\s_-]*charge/i.test(
+    combined
+  )
 }
 
 /**
@@ -123,38 +157,109 @@ export function decodeHtmlEntities(input: string): string {
     })
 }
 
-/**
- * Converts Shopify `body_html` into clean luxury plain text:
- * - Turns `<li>` into `• ` bullets
- * - Converts `<p>` / `<br>` / block closures into clean line breaks
- * - Strips all raw HTML tags and decodes HTML entities
- * - Removes internal legacy Toman scratch notes (e.g. `79900 T`) and duplicate title headers
- */
-export function cleanShopifyBodyHtml(
-  bodyHtml?: string | null,
-  productTitle?: string
-): string {
-  if (!bodyHtml || typeof bodyHtml !== "string") {
+function normalizeExtractedProductIdToken(rawToken?: string | null): string | null {
+  if (!rawToken) return null
+  const compact = rawToken
+    .trim()
+    .replace(/^#/, "")
+    .replace(/\s+/g, "")
+    .toUpperCase()
+  if (!compact) return null
+  if (/^ILS[A-Z0-9_-]{3,}$/.test(compact)) {
+    return compact
+  }
+  if (/^\d{3}[A-Z]{2,8}$/.test(compact)) {
+    return `ILS${compact}`
+  }
+  return null
+}
+
+function stripLegacyMtmSentencesFromLine(line: string): string {
+  const isBullet = line.startsWith("• ")
+  if (isBullet) {
+    return LEGACY_MTM_COPY_REGEX.test(line) ? "" : line
+  }
+
+  if (!LEGACY_MTM_COPY_REGEX.test(line)) {
+    return line
+  }
+
+  const sentences = line
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  if (sentences.length <= 1) {
     return ""
   }
 
-  let text = bodyHtml
-    // Strip non-visible blocks
+  const kept = sentences.filter((s) => !LEGACY_MTM_COPY_REGEX.test(s))
+  return kept.join(" ").trim()
+}
+
+/**
+ * Extracts `#ILS...` Product ID cleanly for `product.metadata.product_id` and converts Shopify `body_html`
+ * into Ready-to-Wear editorial prose paragraphs + `• ` construction bullets with zero MTM/lead-time copy.
+ */
+export function sanitizeShopifyProductCopy(product: {
+  body_html?: string | null
+  title?: string | null
+  variants?: ShopifyVariant[] | null
+}): {
+  description: string
+  productId: string | null
+} {
+  const rawHtml =
+    typeof product.body_html === "string" ? product.body_html : ""
+
+  // Strip non-visible blocks & inline wrapper tags first so split tokens like `#ILS<span>292MXBN</span>` join cleanly
+  let preCleaned = rawHtml
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<(script|style|head|noscript)[^>]*>[\s\S]*?<\/\1>/gi, "")
     .replace(/<meta[^>]*>/gi, "")
-    // Convert list items into clean bullets
+    .replace(
+      /<\/?(?:span|strong|b|em|i|u|small|mark|font|a|code|sup|sub)\b[^>]*>/gi,
+      ""
+    )
+
+  let extractedProductId: string | null = null
+
+  const decodedForIdScan = decodeHtmlEntities(
+    preCleaned.replace(/<[^>]+>/g, "\n")
+  )
+  const explicitIdMatch =
+    decodedForIdScan.match(
+      /Product\s*ID\s*:?\s*#?\s*(ILS\s*[A-Z0-9_-]{3,}|\d{3}[A-Z]{2,8})\b/i
+    ) || decodedForIdScan.match(/#(ILS\s*[A-Z0-9_-]{3,})\b/i)
+
+  if (explicitIdMatch?.[1]) {
+    extractedProductId = normalizeExtractedProductIdToken(explicitIdMatch[1])
+  }
+
+  if (!extractedProductId && Array.isArray(product.variants)) {
+    for (const v of product.variants) {
+      const candidate = normalizeExtractedProductIdToken(v.sku)
+      if (candidate) {
+        extractedProductId = candidate
+        break
+      }
+    }
+  }
+
+  // Convert list items, line breaks, and block elements into structured plain text
+  let text = preCleaned
     .replace(/<li[^>]*>\s*/gi, "\n• ")
     .replace(/<\/li>/gi, "\n")
-    // Line and paragraph breaks
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|section|article|ul|ol|h[1-6]|blockquote|tr)>/gi, "\n\n")
-    // Strip all remaining HTML tags
+    .replace(
+      /<\/(p|div|section|article|ul|ol|h[1-6]|blockquote|tr)>/gi,
+      "\n\n"
+    )
     .replace(/<[^>]+>/g, "")
 
   text = decodeHtmlEntities(text)
 
-  const normalizedTitle = (productTitle || "").trim().toLowerCase()
+  const normalizedTitle = (product.title || "").trim().toLowerCase()
 
   const rawLines = text
     .replace(/\r\n/g, "\n")
@@ -164,51 +269,74 @@ export function cleanShopifyBodyHtml(
 
   const outputLines: string[] = []
   let previousWasBlank = true
-  let previousWasBullet = false
 
-  for (const line of rawLines) {
-    if (!line) {
+  for (const rawLine of rawLines) {
+    if (!rawLine) {
       if (!previousWasBlank) {
         outputLines.push("")
         previousWasBlank = true
-        previousWasBullet = false
       }
       continue
     }
 
-    // Omit internal legacy Toman price scratch lines (e.g. "79900 T", "69,900 T")
-    if (/^\d[\d,.\s]*t$/i.test(line)) {
+    // 1. Omit internal legacy Toman scratch lines (e.g. "69900 T", "79,900 T")
+    if (/^\d[\d,.\s]*t$/i.test(rawLine)) {
       continue
     }
 
-    // Omit redundant standalone product title header inside body copy
-    const cleanForCompare = line.replace(/^•\s*/, "").trim().toLowerCase()
+    // 2. Omit standalone `Product ID : #ILS...` lines (stored cleanly in `product.metadata.product_id`)
+    const lineWithoutBullet = rawLine.replace(/^[•\-*·]\s*/, "").trim()
+    if (
+      /^Product\s*ID\s*:?\s*#?\s*(?:ILS\s*[A-Z0-9_-]+|[A-Z0-9_-]+)?$/i.test(
+        lineWithoutBullet
+      ) ||
+      /^#ILS\s*[A-Z0-9_-]+$/i.test(lineWithoutBullet)
+    ) {
+      continue
+    }
+
+    // Strip inline leading `Product ID : #ILS...` prefix if attached to prose
+    let workingLine = rawLine.replace(
+      /^Product\s*ID\s*:?\s*#?\s*ILS\s*[A-Z0-9_-]+\.?\s+/i,
+      ""
+    )
+
+    // 3. Omit redundant standalone product title header inside body copy
+    const cleanForCompare = workingLine
+      .replace(/^[•\-*·]\s*/, "")
+      .trim()
+      .toLowerCase()
     if (normalizedTitle && cleanForCompare === normalizedTitle) {
       continue
     }
 
-    const isBullet = line.startsWith("• ")
+    // Normalize leading bullet characters (`•`, `·`, `- `) into canonical `• `
+    const bulletPrefixMatch = workingLine.match(/^(?:[•·]|\-\s+)\s*(.+)$/)
+    if (bulletPrefixMatch?.[1]) {
+      workingLine = `• ${bulletPrefixMatch[1].replace(/^(?:[•·]\s*)+/, "").trim()}`
+    }
+
+    // 4. Strip legacy MTM / custom measurement / 6–8 weeks lead-time sentences or bullets
+    workingLine = stripLegacyMtmSentencesFromLine(workingLine)
+    if (!workingLine) {
+      continue
+    }
+
+    const isBullet = workingLine.startsWith("• ")
+
     // Keep consecutive bullets tight without blank lines between them
     if (
       isBullet &&
       previousWasBlank &&
-      outputLines.length > 0 &&
-      outputLines[outputLines.length - 1] === "" &&
       outputLines.length >= 2 &&
+      outputLines[outputLines.length - 1] === "" &&
       outputLines[outputLines.length - 2].startsWith("• ")
     ) {
       outputLines.pop()
     }
 
-    // Normalize stray "• • " if nested tags existed
-    const normalizedLine = isBullet
-      ? `• ${line.replace(/^(?:•\s*)+/, "")}`
-      : line
-
-    outputLines.push(normalizedLine)
+    outputLines.push(workingLine)
     previousWasBlank = false
-    previousWasBullet = isBullet
-    void previousWasBullet
   }
 
   while (outputLines.length > 0 && outputLines[0] === "") {
@@ -221,12 +349,27 @@ export function cleanShopifyBodyHtml(
     outputLines.pop()
   }
 
-  return outputLines.join("\n").replace(/\n{3,}/g, "\n\n")
+  const description = outputLines.join("\n").replace(/\n{3,}/g, "\n\n")
+
+  return {
+    description,
+    productId: extractedProductId,
+  }
+}
+
+export function cleanShopifyBodyHtml(
+  bodyHtml?: string | null,
+  productTitle?: string
+): string {
+  return sanitizeShopifyProductCopy({
+    body_html: bodyHtml,
+    title: productTitle,
+  }).description
 }
 
 /**
- * Strips Shopify CDN resize suffixes (e.g., `_800x`, `_1024x1024`, `_grande`, `_crop_center`)
- * and width/height resize query params so we always download full-resolution source images.
+ * Strips Shopify CDN resize suffixes (`_800x`, `_1024x1024`, `_large`, `_grande`, `_master`, `_crop_center`, `@2x`)
+ * and `width`/`height`/`crop` query params while preserving `?v=...` so we always fetch the uncompressed master photo.
  */
 export function normalizeShopifyImageUrl(rawUrl: string): string {
   if (!rawUrl || typeof rawUrl !== "string") return ""
@@ -238,20 +381,95 @@ export function normalizeShopifyImageUrl(rawUrl: string): string {
 
   try {
     const parsed = new URL(trimmed)
-    // Remove Shopify CDN resize query parameters while preserving cache version `v`
     parsed.searchParams.delete("width")
     parsed.searchParams.delete("height")
     parsed.searchParams.delete("crop")
 
-    // Strip size tokens like `_1024x1024`, `_800x`, `_x1200`, `_small`, `_grande`, `_crop_center` before extension
     parsed.pathname = parsed.pathname.replace(
-      /_(?:(?:\d+x\d*)|(?:x\d+)|pico|icon|thumb|small|compact|medium|large|grande|master)(?:_crop_(?:center|top|bottom|left|right))?(?=\.(?:jpe?g|png|webp|avif|gif)$)/i,
+      /(?:_(?:(?:\d+x\d*)|(?:x\d+)|pico|icon|thumb|small|compact|medium|large|grande|master)(?:_crop_(?:center|top|bottom|left|right))?|_(?:crop_(?:center|top|bottom|left|right)))(?:@[23]x)?(?=\.(?:jpe?g|png|webp|avif|gif)$)/i,
       ""
     )
 
     return parsed.toString()
   } catch {
     return trimmed
+  }
+}
+
+export function computeImageHash8(normalizedMasterUrl: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(normalizedMasterUrl)
+    .digest("hex")
+    .slice(0, 8)
+}
+
+export function buildTargetS3ImageFilename(
+  handle: string,
+  index: number,
+  hash8: string
+): string {
+  const safeHandle =
+    handle
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "gown"
+  const paddedIndex = String(index + 1).padStart(2, "0")
+  return `products/${safeHandle}/${paddedIndex}-${hash8}.webp`
+}
+
+export function isShopifyCdnImageUrl(url?: string | null): boolean {
+  if (!url) return false
+  return /cdn\.shopify\.com|shopify\.com\/s\/files/i.test(url)
+}
+
+export function isPermanentBucketImageUrl(url?: string | null): boolean {
+  if (!url || typeof url !== "string") return false
+  const trimmed = url.trim()
+  if (!/^https?:\/\//i.test(trimmed)) return false
+  if (isShopifyCdnImageUrl(trimmed)) return false
+  if (/\/static\//i.test(trimmed)) return false
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i.test(trimmed)) {
+    return false
+  }
+  return true
+}
+
+/**
+ * Checks if an existing permanent S3/Bucket URL on the Medusa product already matches `-${hash8}.webp`
+ * (or `-${hash8}-<ulid>.webp` generated by `@medusajs/file-s3` from `filename`).
+ */
+export function findReusableBucketImageUrl(
+  existingUrls: string[],
+  hash8: string
+): string | null {
+  if (!hash8 || existingUrls.length === 0) return null
+  const hashPattern = new RegExp(
+    `-${hash8}(?:-[0-9A-Za-z]+)?\\.webp(?:\\?|$)`,
+    "i"
+  )
+  for (const existingUrl of existingUrls) {
+    if (
+      isPermanentBucketImageUrl(existingUrl) &&
+      hashPattern.test(existingUrl)
+    ) {
+      return normalizeReturnedBucketUrl(existingUrl)
+    }
+  }
+  return null
+}
+
+export function normalizeReturnedBucketUrl(rawUrl: string): string {
+  if (!rawUrl) return ""
+  try {
+    const parsed = new URL(rawUrl.trim())
+    parsed.pathname = parsed.pathname
+      .replace(/%2F/gi, "/")
+      .replace(/\/{2,}/g, "/")
+    return parsed.toString()
+  } catch {
+    return rawUrl.trim().replace(/([^:]\/)\/+/g, "$1")
   }
 }
 
@@ -263,17 +481,18 @@ function sanitizeSkuSegment(raw: string): string {
     .replace(/^-+|-+$/g, "")
 }
 
-function allocateUniqueSku(
+export function allocateUniqueSku(
   baseSku: string,
   suffix: string,
   fallbackId: string | number,
   usedSkus: Set<string>
 ): string {
   const cleanBase =
-    sanitizeSkuSegment(baseSku) || `ILS-${sanitizeSkuSegment(String(fallbackId))}`
+    sanitizeSkuSegment(baseSku) ||
+    `ILS-${sanitizeSkuSegment(String(fallbackId))}`
   const cleanSuffix = sanitizeSkuSegment(suffix)
 
-  let candidate = cleanSuffix ? `${cleanBase}-${cleanSuffix}` : cleanBase
+  const candidate = cleanSuffix ? `${cleanBase}-${cleanSuffix}` : cleanBase
   if (!usedSkus.has(candidate)) {
     usedSkus.add(candidate)
     return candidate
@@ -293,15 +512,18 @@ function allocateUniqueSku(
 }
 
 /**
- * Normalizes Shopify product options & variants for Medusa v2:
- * - Ensures a `Size` option exists and always includes `"Custom"` for Made-to-Measure
- * - Generates a `"Custom"` variant (one per color if multi-color) priced at base AED price
- * - Converts variant prices to integer major AED units with `manage_inventory: false` and `allow_backorder: true`
- * - Guarantees globally unique SKUs across variants
+ * Normalizes Shopify product options & variants strictly for ILLUSION Ready-to-Wear:
+ * - Completely omits `"Custom"`, `"Custom Size"`, `"Made to Measure"`, `"Bespoke"`, and `"MTM"`
+ * - Preserves exact standard numeric Ready-to-Wear sizes (`32`–`46`) present on the Shopify product,
+ *   or defaults cleanly to `32`–`46` when a gown only had `"Default Title"` / non-numeric legacy options
+ * - Sorts sizes numerically ascending (`32` -> `46`)
+ * - Allocates unique per-size SKUs (e.g. `ILS348MXBK-36`) with `manage_inventory: false`, `allow_backorder: true`,
+ *   and integer major AED prices
  */
 export function normalizeShopifyOptionsAndVariants(
   product: ShopifyProduct,
-  usedSkus: Set<string> = new Set()
+  usedSkus: Set<string> = new Set(),
+  preferredProductId?: string | null
 ): {
   options: NormalizedMedusaOption[]
   variants: NormalizedMedusaVariant[]
@@ -311,252 +533,164 @@ export function normalizeShopifyOptionsAndVariants(
   const rawVariants = Array.isArray(product.variants) ? product.variants : []
 
   const firstPositivePrice = rawVariants
+    .filter((v) => !isCustomOrMtmVariantLabel(v.title))
     .map((v) => Math.round(Number(v.price) || 0))
     .find((p) => p > 0)
-  const baseAedPrice = firstPositivePrice ?? 0
+  const fallbackPositivePrice = rawVariants
+    .map((v) => Math.round(Number(v.price) || 0))
+    .find((p) => p > 0)
+  const baseAedPrice = firstPositivePrice ?? fallbackPositivePrice ?? 0
 
+  const rawSkuCandidate = rawVariants
+    .map((v) => (v.sku || "").trim())
+    .find(Boolean)
+  const normalizedRawSku = normalizeExtractedProductIdToken(rawSkuCandidate)
   const primaryBaseSku =
-    rawVariants.map((v) => (v.sku || "").trim()).find(Boolean) ||
+    (preferredProductId || "").trim() ||
+    normalizedRawSku ||
+    rawSkuCandidate ||
     `ILS-${product.id}`
 
-  // Handle single default-title products cleanly by exposing Size: Standard + Custom
-  const isSingleDefaultProduct =
-    rawOptions.length === 0 ||
-    (rawOptions.length === 1 &&
-      rawOptions[0].name.toLowerCase() === "title" &&
-      rawOptions[0].values.length === 1 &&
-      rawOptions[0].values[0].toLowerCase() === "default title")
-
-  if (isSingleDefaultProduct) {
-    const standardSku = allocateUniqueSku(
-      primaryBaseSku,
-      "STANDARD",
-      rawVariants[0]?.id || product.id,
-      usedSkus
-    )
-    const customSku = allocateUniqueSku(
-      primaryBaseSku,
-      "CUSTOM",
-      product.id,
-      usedSkus
-    )
-
-    return {
-      baseAedPrice,
-      options: [
-        {
-          title: "Size",
-          values: ["XS", "S", "M", "L", "XL", "Custom"],
-        },
-      ],
-      variants: [
-        ...["XS", "S", "M", "L", "XL"].map((sz, idx) => ({
-          title: sz,
-          sku:
-            idx === 0
-              ? standardSku
-              : allocateUniqueSku(primaryBaseSku, sz, product.id, usedSkus),
-          manage_inventory: false,
-          allow_backorder: true,
-          options: { Size: sz },
-          prices: [{ currency_code: "aed", amount: baseAedPrice }],
-        })),
-        {
-          title: "Custom",
-          sku: customSku,
-          manage_inventory: false,
-          allow_backorder: true,
-          options: { Size: "Custom" },
-          prices: [{ currency_code: "aed", amount: baseAedPrice }],
-        },
-      ],
-    }
-  }
-
-  // Normalize option titles & locate Size option index
-  const optionDefs = rawOptions.slice(0, 3).map((opt, idx) => {
-    const cleanTitle =
-      opt.name && opt.name.trim().toLowerCase() !== "title"
-        ? opt.name.trim()
-        : idx === 0
-        ? "Size"
-        : `Option ${idx + 1}`
-
-    return {
-      index: idx, // 0 -> option1, 1 -> option2, 2 -> option3
-      title: cleanTitle,
-      values: Array.from(
-        new Set((opt.values || []).map((v) => String(v).trim()).filter(Boolean))
-      ),
-    }
-  })
-
-  // Ensure unique option titles
-  const seenTitles = new Set<string>()
-  for (const def of optionDefs) {
-    if (seenTitles.has(def.title.toLowerCase())) {
-      def.title = `${def.title} ${def.index + 1}`
-    }
-    seenTitles.add(def.title.toLowerCase())
-  }
-
-  let sizeOptDef = optionDefs.find((o) =>
-    /size|fit|taille/i.test(o.title)
+  // Locate which option position holds Size (0 -> option1, 1 -> option2, 2 -> option3)
+  let sizeOptionIdx = rawOptions.findIndex((o) =>
+    /size|fit|taille/i.test(o.name || "")
   )
-  if (!sizeOptDef) {
-    // If only 1 option exists, treat it as the Size/Fit option; otherwise use the last option if size-like or add Custom
-    sizeOptDef = optionDefs[0]
+  if (sizeOptionIdx < 0) {
+    sizeOptionIdx = 0
   }
 
-  const existingCustomLabel = sizeOptDef.values.find((v) => isCustomValue(v))
-  const customOptionValue = existingCustomLabel || "Custom"
-  if (!existingCustomLabel) {
-    sizeOptDef.values.push("Custom")
-  }
+  const priceByStandardSize = new Map<string, number>()
 
-  const variants: NormalizedMedusaVariant[] = []
-  const seenOptionCombos = new Set<string>()
-
-  const getVariantOptionValue = (
-    v: ShopifyVariant,
-    idx: number,
-    fallback: string
-  ): string => {
-    const raw =
-      idx === 0 ? v.option1 : idx === 1 ? v.option2 : idx === 2 ? v.option3 : null
-    const trimmed = raw ? String(raw).trim() : ""
-    return trimmed || fallback
-  }
-
-  // Track non-size option combinations so we can generate 1 Custom variant per Color (or 1 overall)
-  const nonSizeGroups = new Map<
-    string,
-    { nonSizeOptions: Record<string, string>; basePrice: number; baseSku: string }
-  >()
-
+  // Collect standard numeric sizes (32–46) from variants
   for (const sv of rawVariants) {
-    const optMap: Record<string, string> = {}
-    const titleParts: string[] = []
-
-    for (const def of optionDefs) {
-      const val = getVariantOptionValue(
-        sv,
-        def.index,
-        def.values[0] || "Standard"
-      )
-      if (!def.values.includes(val)) {
-        def.values.push(val)
-      }
-      optMap[def.title] = val
-      titleParts.push(val)
-    }
-
-    const comboKey = optionDefs.map((d) => `${d.title}=${optMap[d.title]}`).join("|")
-    if (seenOptionCombos.has(comboKey)) {
+    if (isCustomOrMtmVariantLabel(sv.title)) {
       continue
     }
-    seenOptionCombos.add(comboKey)
+    const candidates = [
+      sizeOptionIdx === 0
+        ? sv.option1
+        : sizeOptionIdx === 1
+        ? sv.option2
+        : sv.option3,
+      sv.option1,
+      sv.title,
+    ]
 
-    const aedPrice = Math.round(Number(sv.price) || baseAedPrice)
-    const variantBaseSku = (sv.sku || "").trim() || primaryBaseSku
-    const variantTitle = titleParts.join(" / ")
+    for (const rawVal of candidates) {
+      const cleaned = (rawVal || "").trim()
+      if (!cleaned || isCustomOrMtmVariantLabel(cleaned)) continue
+      if (STANDARD_RTW_SIZE_SET.has(cleaned)) {
+        const variantPrice = Math.round(Number(sv.price) || baseAedPrice)
+        if (!priceByStandardSize.has(cleaned)) {
+          priceByStandardSize.set(
+            cleaned,
+            variantPrice > 0 ? variantPrice : baseAedPrice
+          )
+        }
+        break
+      }
+    }
+  }
 
-    const sku = allocateUniqueSku(
-      variantBaseSku,
-      titleParts.join("-"),
-      sv.id || product.id,
-      usedSkus
-    )
+  // Also check declared option values in case a size was listed on options
+  const declaredOptionValues = rawOptions[sizeOptionIdx]?.values || []
+  for (const rawVal of declaredOptionValues) {
+    const cleaned = String(rawVal || "").trim()
+    if (!cleaned || isCustomOrMtmVariantLabel(cleaned)) continue
+    if (STANDARD_RTW_SIZE_SET.has(cleaned) && !priceByStandardSize.has(cleaned)) {
+      priceByStandardSize.set(cleaned, baseAedPrice)
+    }
+  }
 
-    variants.push({
-      title: variantTitle,
+  // Default to full 32–46 Ready-to-Wear range if product only had "Default Title" or non-standard labels
+  const activeSizes =
+    priceByStandardSize.size > 0
+      ? Array.from(priceByStandardSize.keys()).sort(
+          (a, b) => Number(a) - Number(b)
+        )
+      : [...STANDARD_RTW_SIZES]
+
+  const variants: NormalizedMedusaVariant[] = activeSizes.map((size) => {
+    const aedPrice = priceByStandardSize.get(size) ?? baseAedPrice
+    const sku = allocateUniqueSku(primaryBaseSku, size, product.id, usedSkus)
+
+    return {
+      title: size,
       sku,
       manage_inventory: false,
       allow_backorder: true,
-      options: optMap,
+      options: { Size: size },
       prices: [{ currency_code: "aed", amount: aedPrice }],
-    })
-
-    const nonSizeOptions: Record<string, string> = {}
-    const nonSizeKeyParts: string[] = []
-    for (const def of optionDefs) {
-      if (def.title !== sizeOptDef.title) {
-        nonSizeOptions[def.title] = optMap[def.title]
-        nonSizeKeyParts.push(`${def.title}=${optMap[def.title]}`)
-      }
     }
-    const groupKey = nonSizeKeyParts.join("|") || "__default__"
-    if (!nonSizeGroups.has(groupKey)) {
-      nonSizeGroups.set(groupKey, {
-        nonSizeOptions,
-        basePrice: aedPrice > 0 ? aedPrice : baseAedPrice,
-        baseSku: variantBaseSku,
-      })
-    }
-  }
-
-  // Ensure at least one group exists even if Shopify returned 0 variants
-  if (nonSizeGroups.size === 0) {
-    nonSizeGroups.set("__default__", {
-      nonSizeOptions: {},
-      basePrice: baseAedPrice,
-      baseSku: primaryBaseSku,
-    })
-  }
-
-  // Generate a "Custom" Made-to-Measure variant for each non-size group (e.g. per Color) if missing
-  for (const [, group] of nonSizeGroups.entries()) {
-    const customOptMap: Record<string, string> = {
-      ...group.nonSizeOptions,
-      [sizeOptDef.title]: customOptionValue,
-    }
-    const comboKey = optionDefs
-      .map((d) => `${d.title}=${customOptMap[d.title]}`)
-      .join("|")
-
-    if (seenOptionCombos.has(comboKey)) {
-      continue
-    }
-    seenOptionCombos.add(comboKey)
-
-    const titleParts = optionDefs.map((d) => customOptMap[d.title])
-    const customSku = allocateUniqueSku(
-      group.baseSku,
-      titleParts.join("-"),
-      product.id,
-      usedSkus
-    )
-
-    variants.push({
-      title: titleParts.join(" / "),
-      sku: customSku,
-      manage_inventory: false,
-      allow_backorder: true,
-      options: customOptMap,
-      prices: [{ currency_code: "aed", amount: group.basePrice }],
-    })
-  }
-
-  const options: NormalizedMedusaOption[] = optionDefs.map((d) => ({
-    title: d.title,
-    values: d.values,
-  }))
+  })
 
   return {
-    options,
+    options: [
+      {
+        title: "Size",
+        values: activeSizes,
+      },
+    ],
     variants,
     baseAedPrice,
   }
 }
 
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 /**
- * Fetches a page of Shopify products.
- * - Uses Shopify Admin REST API if `SHOPIFY_ADMIN_TOKEN` is set (supports draft/1000+ SKU cursor pagination)
- * - Otherwise uses the public read-only `https://<domain>/products.json?limit=25&page=<page>` JSON feed
+ * Polite HTTP fetch wrapper with `AbortSignal.timeout(25000)` and up to 3 retries with backoff.
+ */
+export async function fetchWithRetry(
+  url: string,
+  init: RequestInit = {},
+  options?: { timeoutMs?: number; maxRetries?: number }
+): Promise<Response> {
+  const timeoutMs = options?.timeoutMs ?? 25_000
+  const maxRetries = options?.maxRetries ?? 3
+  let lastError: unknown
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+
+      if (res.status === 429 || (res.status >= 500 && res.status <= 599)) {
+        const retryAfterSec = Number(res.headers.get("retry-after") || "0")
+        const waitMs =
+          retryAfterSec > 0
+            ? Math.min(retryAfterSec * 1000, 10_000)
+            : 800 * Math.pow(2, attempt - 1)
+        if (attempt < maxRetries) {
+          await sleep(waitMs)
+          continue
+        }
+      }
+
+      return res
+    } catch (err) {
+      lastError = err
+      if (attempt < maxRetries) {
+        await sleep(800 * Math.pow(2, attempt - 1))
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error(`HTTP request failed after ${maxRetries} attempts: ${url}`)
+}
+
+/**
+ * Fetches a single page (`limit=250`) of active/published products from Shopify.
  */
 export async function fetchShopifyProductsPage({
   page = 1,
-  pageLimit = 25,
+  pageLimit = 250,
   pageInfo,
   domain,
   adminToken,
@@ -576,21 +710,21 @@ export async function fetchShopifyProductsPage({
     .replace(/^https?:\/\//i, "")
     .replace(/\/+$/, "")
 
+  const clampedLimit = Math.max(1, Math.min(Math.round(pageLimit), 250))
   const token = (adminToken || process.env.SHOPIFY_ADMIN_TOKEN || "").trim()
 
   if (token) {
     const adminUrl = pageInfo
-      ? `https://${cleanDomain}/admin/api/2024-10/products.json?limit=${pageLimit}&page_info=${encodeURIComponent(
+      ? `https://${cleanDomain}/admin/api/2024-10/products.json?limit=${clampedLimit}&page_info=${encodeURIComponent(
           pageInfo
         )}`
-      : `https://${cleanDomain}/admin/api/2024-10/products.json?limit=${pageLimit}&status=active`
+      : `https://${cleanDomain}/admin/api/2024-10/products.json?limit=${clampedLimit}&status=active`
 
-    const res = await fetch(adminUrl, {
+    const res = await fetchWithRetry(adminUrl, {
       headers: {
         "X-Shopify-Access-Token": token,
         Accept: "application/json",
       },
-      signal: AbortSignal.timeout(20_000),
     })
 
     if (!res.ok) {
@@ -607,7 +741,9 @@ export async function fetchShopifyProductsPage({
     const nextMatch = linkHeader.match(
       /<[^>]*[?&]page_info=([^>&]+)[^>]*>;\s*rel="next"/i
     )
-    const nextPageInfo = nextMatch ? decodeURIComponent(nextMatch[1]) : undefined
+    const nextPageInfo = nextMatch
+      ? decodeURIComponent(nextMatch[1])
+      : undefined
     const json = (await res.json()) as { products?: ShopifyProduct[] }
 
     return {
@@ -616,13 +752,12 @@ export async function fetchShopifyProductsPage({
     }
   }
 
-  const publicUrl = `https://${cleanDomain}/products.json?limit=${pageLimit}&page=${page}`
-  const res = await fetch(publicUrl, {
+  const publicUrl = `https://${cleanDomain}/products.json?limit=${clampedLimit}&page=${page}`
+  const res = await fetchWithRetry(publicUrl, {
     headers: {
       Accept: "application/json",
-      "User-Agent": "ILLUSIONLINE-Medusa-Catalog-Sync/1.0",
+      "User-Agent": "ILLUSIONLINE-Medusa-Catalog-Sync/2.0",
     },
-    signal: AbortSignal.timeout(20_000),
   })
 
   if (!res.ok) {
@@ -641,127 +776,211 @@ export async function fetchShopifyProductsPage({
   }
 }
 
-export type DownloadedImageBuffer = {
-  filename: string
-  mimeType: string
-  buffer: Buffer
-}
-
-function inferImageExtensionAndMime(
-  url: string,
-  contentTypeHeader?: string | null
-): { ext: string; mimeType: string } {
-  const ct = (contentTypeHeader || "").split(";")[0].trim().toLowerCase()
-  if (ct === "image/png") return { ext: "png", mimeType: "image/png" }
-  if (ct === "image/webp") return { ext: "webp", mimeType: "image/webp" }
-  if (ct === "image/avif") return { ext: "avif", mimeType: "image/avif" }
-  if (ct === "image/gif") return { ext: "gif", mimeType: "image/gif" }
-  if (ct === "image/jpeg" || ct === "image/jpg") {
-    return { ext: "jpg", mimeType: "image/jpeg" }
-  }
-
-  try {
-    const pathname = new URL(url).pathname.toLowerCase()
-    if (pathname.endsWith(".png")) return { ext: "png", mimeType: "image/png" }
-    if (pathname.endsWith(".webp")) return { ext: "webp", mimeType: "image/webp" }
-    if (pathname.endsWith(".avif")) return { ext: "avif", mimeType: "image/avif" }
-    if (pathname.endsWith(".gif")) return { ext: "gif", mimeType: "image/gif" }
-  } catch {
-    // ignore URL parse error
-  }
-
-  return { ext: "jpg", mimeType: "image/jpeg" }
-}
-
 /**
- * Downloads a single source image into a Buffer (with 1 automatic retry on transient network failure).
+ * Paginates `https://illusionline.com/products.json?limit=250&page=1..N` until an empty `products: []` page
+ * is returned, deduplicating across pages by `handle` and Shopify `id`.
  */
-export async function downloadImageToBuffer(
-  rawUrl: string,
-  handle: string,
-  index: number
-): Promise<DownloadedImageBuffer> {
-  const fullResUrl = normalizeShopifyImageUrl(rawUrl)
-  let lastError: unknown
+export async function fetchAllShopifyProducts(options?: {
+  domain?: string
+  adminToken?: string
+  onPageFetched?: (page: number, pageCount: number, totalSoFar: number) => void
+}): Promise<ShopifyProduct[]> {
+  const allProducts: ShopifyProduct[] = []
+  const seenHandles = new Set<string>()
+  const seenIds = new Set<string>()
+  const usingAdminApi = Boolean(
+    (options?.adminToken || process.env.SHOPIFY_ADMIN_TOKEN || "").trim()
+  )
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const res = await fetch(fullResUrl, {
-        headers: {
-          "User-Agent": "ILLUSIONLINE-Medusa-Catalog-Sync/1.0",
-        },
-        signal: AbortSignal.timeout(20_000),
-      })
+  let page = 1
+  let nextPageInfo: string | undefined = undefined
+  const maxSafetyPages = 100
 
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} fetching image ${fullResUrl}`)
-      }
+  while (page <= maxSafetyPages) {
+    const { products, nextPageInfo: cursor } = await fetchShopifyProductsPage({
+      page,
+      pageLimit: 250,
+      pageInfo: nextPageInfo,
+      domain: options?.domain,
+      adminToken: options?.adminToken,
+    })
 
-      const arrayBuffer = await res.arrayBuffer()
-      const buffer = Buffer.from(arrayBuffer)
-      if (buffer.length === 0) {
-        throw new Error(`Empty image buffer returned from ${fullResUrl}`)
-      }
-
-      const { ext, mimeType } = inferImageExtensionAndMime(
-        fullResUrl,
-        res.headers.get("content-type")
-      )
-      const safeHandle = handle
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-      const paddedIndex = String(index + 1).padStart(2, "0")
-
-      return {
-        filename: `${safeHandle || "gown"}-${paddedIndex}.${ext}`,
-        mimeType,
-        buffer,
-      }
-    } catch (err) {
-      lastError = err
+    if (!products || products.length === 0) {
+      break
     }
+
+    for (const prod of products) {
+      const handleKey = (prod.handle || "").trim().toLowerCase()
+      const idKey = prod.id !== undefined && prod.id !== null ? String(prod.id) : ""
+
+      if ((handleKey && seenHandles.has(handleKey)) || (idKey && seenIds.has(idKey))) {
+        continue
+      }
+      if (handleKey) seenHandles.add(handleKey)
+      if (idKey) seenIds.add(idKey)
+
+      allProducts.push(prod)
+    }
+
+    options?.onPageFetched?.(page, products.length, allProducts.length)
+
+    if (usingAdminApi) {
+      if (!cursor) {
+        break
+      }
+      nextPageInfo = cursor
+    }
+
+    page += 1
   }
 
-  throw lastError instanceof Error
-    ? lastError
-    : new Error(`Failed to download image: ${fullResUrl}`)
+  return allProducts
 }
 
 /**
- * Downloads all product images with bounded concurrency so 10–15 photos per gown fetch quickly without socket exhaustion.
+ * Converts any downloaded source image buffer (JPEG/PNG/WebP/AVIF) into a high-fidelity editorial Q92 WebP buffer:
+ * - Auto-orients EXIF via `.rotate()`
+ * - Fits inside `1800 × 2250` (`4:5` master editorial frame) with `withoutEnlargement: true`
+ * - Encodes Q92 WebP (`preset: "photo"`, `smartSubsample: true`)
  */
-export async function downloadProductImages(
-  images: ShopifyImage[],
-  handle: string,
-  concurrency = 4
-): Promise<DownloadedImageBuffer[]> {
-  const sorted = [...(images || [])]
-    .filter((img) => Boolean(img?.src))
+export async function convertImageBufferToEditorialWebp(
+  sourceBuffer: Buffer
+): Promise<Buffer> {
+  return sharp(sourceBuffer, { failOn: "none" })
+    .rotate()
+    .resize({
+      width: 1800,
+      height: 2250,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({
+      quality: 92,
+      preset: "photo",
+      smartSubsample: true,
+    })
+    .toBuffer()
+}
+
+async function downloadMasterImageBuffer(masterUrl: string): Promise<Buffer> {
+  const res = await fetchWithRetry(
+    masterUrl,
+    {
+      headers: {
+        "User-Agent": "ILLUSIONLINE-Medusa-Catalog-Sync/2.0",
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      },
+    },
+    { timeoutMs: 25_000, maxRetries: 3 }
+  )
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} downloading image ${masterUrl}`)
+  }
+
+  const arrayBuffer = await res.arrayBuffer()
+  const buffer = Buffer.from(arrayBuffer)
+  if (buffer.length === 0) {
+    throw new Error(`Empty image payload returned from ${masterUrl}`)
+  }
+
+  return buffer
+}
+
+export type RehostedProductImagesResult = {
+  urls: string[]
+  uploadedCount: number
+  reusedCount: number
+}
+
+/**
+ * Deterministic, idempotent S3/Bucket Q92 WebP image re-hosting pipeline:
+ * - Computes `hash8` of the normalized uncompressed Shopify master URL
+ * - Reuses existing permanent S3/Bucket image URLs matching `-${hash8}.webp` without re-downloading
+ * - Re-hosts any new, `cdn.shopify.com`, or `/static/` image by converting to Q92 WebP via `sharp`
+ *   and uploading through `fileModuleService.createFiles` (base64 content for `@medusajs/file-s3@2.13.1`)
+ * - Bounded concurrency (`concurrency = 3`) to keep Railway memory footprint low
+ */
+export async function rehostProductImagesToS3Webp({
+  fileModuleService,
+  shopifyImages,
+  handle,
+  existingProductImageUrls = [],
+  concurrency = 3,
+}: {
+  fileModuleService: FileTypes.IFileModuleService
+  shopifyImages: ShopifyImage[]
+  handle: string
+  existingProductImageUrls?: string[]
+  concurrency?: number
+}): Promise<RehostedProductImagesResult> {
+  const sorted = [...(shopifyImages || [])]
+    .filter((img) => Boolean(img?.src && String(img.src).trim()))
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
 
   if (sorted.length === 0) {
-    return []
+    return { urls: [], uploadedCount: 0, reusedCount: 0 }
   }
 
-  const results: Array<DownloadedImageBuffer | null> = new Array(
-    sorted.length
-  ).fill(null)
+  const finalUrls: Array<string | null> = new Array(sorted.length).fill(null)
+  let uploadedCount = 0
+  let reusedCount = 0
   let cursor = 0
 
   const worker = async () => {
     while (cursor < sorted.length) {
       const idx = cursor
       cursor += 1
-      results[idx] = await downloadImageToBuffer(sorted[idx].src, handle, idx)
+
+      const masterUrl = normalizeShopifyImageUrl(sorted[idx].src)
+      if (!masterUrl) continue
+
+      const hash8 = computeImageHash8(masterUrl)
+      const reusableUrl = findReusableBucketImageUrl(
+        existingProductImageUrls,
+        hash8
+      )
+
+      if (reusableUrl) {
+        finalUrls[idx] = reusableUrl
+        reusedCount += 1
+        continue
+      }
+
+      const rawBuffer = await downloadMasterImageBuffer(masterUrl)
+      const webpBuffer = await convertImageBufferToEditorialWebp(rawBuffer)
+      const targetFilename = buildTargetS3ImageFilename(handle, idx, hash8)
+
+      // `@medusajs/file-s3@2.13.1` (`S3FileService.upload`) decodes `file.content` via `Buffer.from(file.content, "base64")`
+      // when `decoded.toString("base64") === file.content`, preserving exact raw WebP bytes without corruption.
+      const created = await fileModuleService.createFiles([
+        {
+          filename: targetFilename,
+          mimeType: "image/webp",
+          content: webpBuffer.toString("base64"),
+          access: "public",
+        },
+      ])
+
+      const uploadedFile = Array.isArray(created) ? created[0] : created
+      const cleanUrl = normalizeReturnedBucketUrl(uploadedFile?.url || "")
+      if (!cleanUrl) {
+        throw new Error(
+          `File provider returned an empty URL for ${targetFilename}`
+        )
+      }
+
+      finalUrls[idx] = cleanUrl
+      uploadedCount += 1
     }
   }
 
-  const workers = Array.from(
-    { length: Math.min(concurrency, sorted.length) },
-    () => worker()
-  )
-  await Promise.all(workers)
+  const workerCount = Math.max(1, Math.min(concurrency, sorted.length))
+  await Promise.all(Array.from({ length: workerCount }, () => worker()))
 
-  return results.filter((item): item is DownloadedImageBuffer => item !== null)
+  return {
+    urls: finalUrls.filter((u): u is string => Boolean(u)),
+    uploadedCount,
+    reusedCount,
+  }
 }

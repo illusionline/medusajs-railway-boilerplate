@@ -1,45 +1,51 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { Modules } from "@medusajs/framework/utils"
-import { runShopifyCatalogSync } from "../../../workflows/sync-shopify-products"
+import {
+  getShopifySyncJobSnapshot,
+  inspectMedusaCatalogCdnHealth,
+  startBackgroundShopifyCatalogSync,
+} from "../../../workflows/sync-shopify-products"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  const productModuleService = req.scope.resolve(Modules.PRODUCT)
-  const products = await productModuleService.listProducts(
-    {},
-    {
-      select: ["id", "handle", "title", "metadata"],
-      take: 5000,
-    }
-  )
+  const [job, catalogHealth] = await Promise.all([
+    Promise.resolve(getShopifySyncJobSnapshot()),
+    inspectMedusaCatalogCdnHealth(req.scope),
+  ])
 
-  const syncedProducts = products.filter(
-    (p) =>
-      p.metadata &&
-      typeof p.metadata === "object" &&
-      (p.metadata as Record<string, unknown>).source === "shopify_sync"
-  )
+  const effectiveRemainingShopifyCdnCount =
+    job.status === "running"
+      ? catalogHealth.remainingShopifyCdnCount
+      : catalogHealth.remainingShopifyCdnCount
 
   res.status(200).json({
-    totalMedusaProducts: products.length,
-    syncedFromShopifyCount: syncedProducts.length,
-    sourceDomain: process.env.SHOPIFY_DOMAIN || "illusionline.com",
+    ...job,
+    remainingShopifyCdnCount: effectiveRemainingShopifyCdnCount,
+    totalMedusaProducts: catalogHealth.totalMedusaProducts,
+    totalPublishedProducts: catalogHealth.totalPublishedProducts,
+    syncedFromShopifyCount: catalogHealth.syncedFromShopifyCount,
+    s3Configured: catalogHealth.s3Configured,
+    sourceDomain: catalogHealth.sourceDomain,
   })
 }
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const body = (req.body || {}) as { limit?: number; domain?: string }
-  const queryLimit = req.query?.limit ? Number(req.query.limit) : undefined
-  const limit = body.limit ?? queryLimit ?? 10
+  const queryLimit =
+    req.query?.limit !== undefined ? Number(req.query.limit) : undefined
+  const limit = body.limit ?? queryLimit
 
   try {
-    const result = await runShopifyCatalogSync(req.scope, {
-      limit,
-      domain: body.domain,
-    })
+    const { alreadyRunning, job } = startBackgroundShopifyCatalogSync(
+      req.scope,
+      {
+        limit,
+        domain: body.domain,
+      }
+    )
 
-    res.status(200).json({
+    res.status(202).json({
       success: true,
-      ...result,
+      alreadyRunning,
+      ...job,
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)

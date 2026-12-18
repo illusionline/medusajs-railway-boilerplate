@@ -1,61 +1,67 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
-type SyncedItem = {
-  id: string
-  title: string
-  handle: string
-  aedPrice: number
-  imageCount: number
-  variantCount: number
-}
-
-type SyncResponse = {
-  success: boolean
-  message?: string
-  importedCount?: number
-  skippedCount?: number
-  errorCount?: number
-  imported?: SyncedItem[]
-  skipped?: Array<{ title: string; handle: string; reason: string }>
-  errors?: Array<{ title: string; handle: string; error: string }>
-}
-
-type StatusInfo = {
+type SyncJobStatusResponse = {
+  status: "idle" | "running" | "completed" | "failed"
+  startedAt: string | null
+  completedAt: string | null
+  currentHandle: string | null
+  processedCount: number
+  totalCount: number
+  createdCount: number
+  updatedCount: number
+  imagesUploadedCount: number
+  imagesReusedCount: number
+  customVariantsRemovedCount: number
+  remainingShopifyCdnCount: number
+  recentLogs: string[]
+  errors: string[]
   totalMedusaProducts: number
+  totalPublishedProducts: number
   syncedFromShopifyCount: number
+  s3Configured: boolean
   sourceDomain: string
 }
 
 const ShopifyCatalogSyncWidget = () => {
-  const [statusInfo, setStatusInfo] = useState<StatusInfo | null>(null)
-  const [isSyncing, setIsSyncing] = useState(false)
-  const [result, setResult] = useState<SyncResponse | null>(null)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [jobState, setJobState] = useState<SyncJobStatusResponse | null>(null)
+  const [triggering, setTriggering] = useState(false)
+  const [requestError, setRequestError] = useState<string | null>(null)
 
-  const loadStatus = async () => {
+  const fetchStatus = useCallback(async () => {
     try {
       const res = await fetch("/admin/shopify-sync", {
         method: "GET",
         credentials: "include",
       })
-      if (res.ok) {
-        const data = (await res.json()) as StatusInfo
-        setStatusInfo(data)
-      }
+      if (!res.ok) return
+      const data = (await res.json()) as SyncJobStatusResponse
+      setJobState(data)
     } catch {
-      // ignore initial status fetch errors
+      // ignore transient poll errors
     }
-  }
-
-  useEffect(() => {
-    loadStatus()
   }, [])
 
-  const handleSync = async () => {
-    setIsSyncing(true)
-    setErrorMsg(null)
-    setResult(null)
+  useEffect(() => {
+    fetchStatus()
+  }, [fetchStatus])
+
+  const isRunning = triggering || jobState?.status === "running"
+
+  useEffect(() => {
+    if (jobState?.status !== "running") {
+      return
+    }
+    const interval = setInterval(() => {
+      fetchStatus()
+    }, 2500)
+
+    return () => clearInterval(interval)
+  }, [jobState?.status, fetchStatus])
+
+  const handleStartFullSync = async () => {
+    setTriggering(true)
+    setRequestError(null)
 
     try {
       const res = await fetch("/admin/shopify-sync", {
@@ -64,22 +70,39 @@ const ShopifyCatalogSyncWidget = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ limit: 10 }),
+        body: JSON.stringify({}),
       })
 
-      const data = (await res.json()) as SyncResponse
-      if (!res.ok || !data.success) {
-        setErrorMsg(data.message || `Sync failed with HTTP ${res.status}`)
+      const payload = (await res.json()) as Partial<SyncJobStatusResponse> & {
+        success?: boolean
+        message?: string
+      }
+
+      if (!res.ok && res.status !== 202) {
+        setRequestError(
+          payload.message || `Failed to start sync (HTTP ${res.status})`
+        )
       } else {
-        setResult(data)
-        await loadStatus()
+        await fetchStatus()
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Network error during sync")
+      setRequestError(
+        err instanceof Error ? err.message : "Network error triggering sync"
+      )
     } finally {
-      setIsSyncing(false)
+      setTriggering(false)
     }
   }
+
+  const totalWebps =
+    (jobState?.imagesUploadedCount ?? 0) + (jobState?.imagesReusedCount ?? 0)
+  const progressPercent =
+    jobState && jobState.totalCount > 0
+      ? Math.min(
+          100,
+          Math.round((jobState.processedCount / jobState.totalCount) * 100)
+        )
+      : 0
 
   return (
     <div
@@ -87,6 +110,8 @@ const ShopifyCatalogSyncWidget = () => {
         background: "var(--bg-base, #ffffff)",
         border: "1px solid var(--border-base, #e5e7eb)",
         borderRadius: "8px",
+        boxShadow:
+          "var(--elevation-card-rest, 0 1px 2px 0 rgba(0, 0, 0, 0.05))",
         padding: "16px 20px",
         marginBottom: "16px",
       }}
@@ -100,57 +125,147 @@ const ShopifyCatalogSyncWidget = () => {
           gap: "12px",
         }}
       >
-        <div>
-          <h2
+        <div style={{ flex: "1 1 420px" }}>
+          <div
             style={{
-              fontSize: "14px",
-              fontWeight: 600,
-              color: "var(--fg-base, #111827)",
-              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "8px",
             }}
           >
-            Shopify Catalog Sync
-          </h2>
+            <h2
+              style={{
+                fontSize: "14px",
+                fontWeight: 600,
+                color: "var(--fg-base, #111827)",
+                margin: 0,
+              }}
+            >
+              Shopify &rarr; ILLUSION Catalog &amp; S3 WebP Sync
+            </h2>
+
+            {jobState && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "2px 8px",
+                  borderRadius: "9999px",
+                  fontSize: "11px",
+                  fontWeight: 500,
+                  background:
+                    jobState.remainingShopifyCdnCount === 0
+                      ? "rgba(22, 163, 74, 0.12)"
+                      : "rgba(217, 119, 6, 0.14)",
+                  color:
+                    jobState.remainingShopifyCdnCount === 0
+                      ? "#15803d"
+                      : "#b45309",
+                }}
+              >
+                {jobState.totalPublishedProducts} Published &middot;{" "}
+                {jobState.remainingShopifyCdnCount} Shopify CDN URLs Remaining
+              </span>
+            )}
+          </div>
+
           <p
             style={{
               fontSize: "12px",
               color: "var(--fg-subtle, #6b7280)",
               margin: "4px 0 0 0",
+              lineHeight: 1.45,
             }}
           >
-            Idempotently imports up to 10 new published gowns from{" "}
-            <strong>{statusInfo?.sourceDomain || "illusionline.com"}</strong>,
-            re-hosts all photos on Railway S3, and adds Custom Made-to-Measure
-            variants in AED.
-            {statusInfo
-              ? ` (${statusInfo.syncedFromShopifyCount} synced / ${statusInfo.totalMedusaProducts} total products)`
-              : ""}
+            Paginates all active gowns from{" "}
+            <strong>{jobState?.sourceDomain || "illusionline.com"}</strong>,
+            converts &amp; re-hosts all imagery to S3/Bucket Q92 WebP, enforces
+            Ready-to-Wear sizes (<code>32</code>&ndash;<code>46</code> only,
+            removing <code>Custom</code>), and strips legacy MTM copy.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={handleSync}
-          disabled={isSyncing}
+          onClick={handleStartFullSync}
+          disabled={isRunning}
           style={{
-            background: isSyncing ? "#6b7280" : "#111827",
+            background: isRunning ? "#6b7280" : "#111827",
             color: "#ffffff",
             border: "none",
             borderRadius: "6px",
-            padding: "8px 14px",
+            padding: "9px 15px",
             fontSize: "12px",
             fontWeight: 500,
-            cursor: isSyncing ? "not-allowed" : "pointer",
+            cursor: isRunning ? "not-allowed" : "pointer",
             whiteSpace: "nowrap",
           }}
         >
-          {isSyncing
-            ? "Syncing & Uploading to Railway S3..."
-            : "Sync 10 Dresses from Shopify"}
+          {isRunning
+            ? "Syncing Catalog to S3 WebP..."
+            : "Sync Full Shopify Catalog (S3 WebP)"}
         </button>
       </div>
 
-      {errorMsg && (
+      {jobState?.status === "running" && (
+        <div
+          style={{
+            marginTop: "14px",
+            padding: "12px 14px",
+            borderRadius: "6px",
+            background: "var(--bg-subtle, #f9fafb)",
+            border: "1px solid var(--border-base, #e5e7eb)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              fontSize: "12px",
+              fontWeight: 500,
+              color: "var(--fg-base, #111827)",
+              marginBottom: "6px",
+            }}
+          >
+            <span>
+              Syncing {jobState.processedCount} /{" "}
+              {jobState.totalCount || "..."}
+              {jobState.currentHandle
+                ? `: ${jobState.currentHandle}`
+                : ""}{" "}
+              &mdash; {jobState.imagesUploadedCount} WebPs uploaded
+              {jobState.imagesReusedCount > 0
+                ? ` (${jobState.imagesReusedCount} reused)`
+                : ""}
+              ...
+            </span>
+            <span>{progressPercent}%</span>
+          </div>
+
+          <div
+            style={{
+              width: "100%",
+              height: "6px",
+              borderRadius: "9999px",
+              background: "rgba(107, 114, 128, 0.2)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                width: `${progressPercent}%`,
+                height: "100%",
+                background: "#111827",
+                transition: "width 0.3s ease",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {requestError && (
         <div
           style={{
             marginTop: "12px",
@@ -161,56 +276,72 @@ const ShopifyCatalogSyncWidget = () => {
             fontSize: "12px",
           }}
         >
-          {errorMsg}
+          {requestError}
         </div>
       )}
 
-      {result && (
+      {jobState?.status === "completed" && (
         <div
           style={{
             marginTop: "14px",
-            paddingTop: "12px",
-            borderTop: "1px solid var(--border-base, #e5e7eb)",
+            padding: "11px 14px",
+            borderRadius: "6px",
+            background:
+              jobState.errors.length === 0
+                ? "rgba(22, 163, 74, 0.08)"
+                : "rgba(217, 119, 6, 0.1)",
+            border:
+              jobState.errors.length === 0
+                ? "1px solid rgba(22, 163, 74, 0.25)"
+                : "1px solid rgba(217, 119, 6, 0.3)",
             fontSize: "12px",
             color: "var(--fg-base, #111827)",
           }}
         >
-          <div style={{ fontWeight: 600, marginBottom: "8px" }}>
-            Sync Complete: {result.importedCount ?? 0} imported ·{" "}
-            {result.skippedCount ?? 0} existing skipped ·{" "}
-            {result.errorCount ?? 0} errors
-          </div>
-
-          {result.imported && result.imported.length > 0 && (
-            <ul
+          <div style={{ fontWeight: 600 }}>
+            Sync Verified &amp; Complete: {jobState.createdCount} created
+            &middot; {jobState.updatedCount} updated &middot; {totalWebps} S3
+            WebP images ({jobState.imagesUploadedCount} uploaded,{" "}
+            {jobState.imagesReusedCount} reused) &middot;{" "}
+            {jobState.customVariantsRemovedCount} Custom variants cleaned
+            &middot;{" "}
+            <span
               style={{
-                margin: 0,
-                paddingLeft: "18px",
-                display: "grid",
-                gap: "4px",
+                color:
+                  jobState.remainingShopifyCdnCount === 0
+                    ? "#15803d"
+                    : "#b45309",
               }}
             >
-              {result.imported.map((item) => (
-                <li key={item.id}>
-                  <strong>{item.title}</strong>{" "}
-                  <span style={{ color: "var(--fg-subtle, #6b7280)" }}>
-                    (<code>{item.handle}</code> — AED {item.aedPrice} ·{" "}
-                    {item.imageCount} S3 photos · {item.variantCount} variants)
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+              cdn.shopify.com remaining: {jobState.remainingShopifyCdnCount}
+            </span>
+          </div>
 
-          {result.errors && result.errors.length > 0 && (
-            <div style={{ marginTop: "8px", color: "#b91c1c" }}>
-              {result.errors.map((e) => (
-                <div key={e.handle}>
-                  Failed {e.title} ({e.handle}): {e.error}
-                </div>
+          {jobState.errors.length > 0 && (
+            <div style={{ marginTop: "6px", color: "#b91c1c" }}>
+              {jobState.errors.slice(0, 5).map((errLine, idx) => (
+                <div key={idx}>{errLine}</div>
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {jobState?.status === "failed" && (
+        <div
+          style={{
+            marginTop: "14px",
+            padding: "11px 14px",
+            borderRadius: "6px",
+            background: "rgba(220, 38, 38, 0.08)",
+            border: "1px solid rgba(220, 38, 38, 0.25)",
+            fontSize: "12px",
+            color: "#b91c1c",
+          }}
+        >
+          <strong>Sync Failed:</strong>{" "}
+          {jobState.errors[jobState.errors.length - 1] ||
+            "Check server logs for details."}
         </div>
       )}
     </div>

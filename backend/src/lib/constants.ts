@@ -27,9 +27,15 @@ export const SHOULD_DISABLE_ADMIN = process.env.SHOULD_DISABLE_ADMIN === "true"
 export const WORKER_MODE = (process.env.MEDUSA_WORKER_MODE as "shared" | "worker" | "server") || "shared"
 
 // S3 Configuration
-export const AWS_DEFAULT_REGION = process.env.AWS_DEFAULT_REGION
-export const AWS_ACCESS_KEY_ID = process.env.AWS_ACCESS_KEY_ID
-export const AWS_SECRET_ACCESS_KEY = process.env.AWS_SECRET_ACCESS_KEY
-export const AWS_S3_BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME
-export const AWS_ENDPOINT_URL = process.env.AWS_ENDPOINT_URL
-export const AWS_S3_FILE_URL = process.env.AWS_S3_FILE_URL
+export const AWS_DEFAULT_REGION = process.env.AWS_DEFAULT_REGION?.trim()
+export const AWS_ACCESS_KEY_ID = process.env.AWS_ACCESS_KEY_ID?.trim()
+export const AWS_SECRET_ACCESS_KEY = process.env.AWS_SECRET_ACCESS_KEY?.trim()
+export const AWS_S3_BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME?.trim()
+export const AWS_ENDPOINT_URL = process.env.AWS_ENDPOINT_URL?.trim().replace(
+  /\/+$/,
+  ""
+)
+export const AWS_S3_FILE_URL = process.env.AWS_S3_FILE_URL?.trim().replace(
+  /\/+$/,
+  ""
+)

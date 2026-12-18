@@ -1,63 +1,67 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
-type SyncedItem = {
-  id: string
-  title: string
-  handle: string
-  aedPrice: number
-  imageCount: number
-  variantCount: number
-  thumbnail?: string | null
-}
-
-type SyncResponse = {
-  success: boolean
-  message?: string
-  importedCount?: number
-  skippedCount?: number
-  errorCount?: number
-  imported?: SyncedItem[]
-  skipped?: Array<{ title: string; handle: string; reason: string }>
-  errors?: Array<{ title: string; handle: string; error: string }>
-}
-
-type StatusInfo = {
+type SyncJobStatusResponse = {
+  status: "idle" | "running" | "completed" | "failed"
+  startedAt: string | null
+  completedAt: string | null
+  currentHandle: string | null
+  processedCount: number
+  totalCount: number
+  createdCount: number
+  updatedCount: number
+  imagesUploadedCount: number
+  imagesReusedCount: number
+  customVariantsRemovedCount: number
+  remainingShopifyCdnCount: number
+  recentLogs: string[]
+  errors: string[]
   totalMedusaProducts: number
+  totalPublishedProducts: number
   syncedFromShopifyCount: number
+  s3Configured: boolean
   sourceDomain: string
 }
 
 const ShopifySyncAdminPage = () => {
-  const [statusInfo, setStatusInfo] = useState<StatusInfo | null>(null)
-  const [batchLimit, setBatchLimit] = useState<number>(10)
-  const [isSyncing, setIsSyncing] = useState(false)
-  const [result, setResult] = useState<SyncResponse | null>(null)
+  const [jobState, setJobState] = useState<SyncJobStatusResponse | null>(null)
+  const [triggering, setTriggering] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const loadStatus = async () => {
+  const loadStatus = useCallback(async () => {
     try {
       const res = await fetch("/admin/shopify-sync", {
         method: "GET",
         credentials: "include",
       })
       if (res.ok) {
-        const data = (await res.json()) as StatusInfo
-        setStatusInfo(data)
+        const data = (await res.json()) as SyncJobStatusResponse
+        setJobState(data)
       }
     } catch {
-      // ignore initial status fetch errors
+      // ignore transient network errors
     }
-  }
+  }, [])
 
   useEffect(() => {
     loadStatus()
-  }, [])
+  }, [loadStatus])
 
-  const runSync = async (limitToUse: number) => {
-    setIsSyncing(true)
+  useEffect(() => {
+    if (jobState?.status !== "running") {
+      return
+    }
+    const timer = setInterval(() => {
+      loadStatus()
+    }, 2500)
+    return () => clearInterval(timer)
+  }, [jobState?.status, loadStatus])
+
+  const isRunning = triggering || jobState?.status === "running"
+
+  const triggerSync = async (limit?: number) => {
+    setTriggering(true)
     setErrorMsg(null)
-    setResult(null)
 
     try {
       const res = await fetch("/admin/shopify-sync", {
@@ -66,20 +70,25 @@ const ShopifySyncAdminPage = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ limit: limitToUse }),
+        body: JSON.stringify(limit ? { limit } : {}),
       })
 
-      const data = (await res.json()) as SyncResponse
-      if (!res.ok || !data.success) {
+      const data = (await res.json()) as {
+        success?: boolean
+        message?: string
+      }
+
+      if (!res.ok && res.status !== 202) {
         setErrorMsg(data.message || `Sync failed with HTTP ${res.status}`)
       } else {
-        setResult(data)
         await loadStatus()
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Network error during sync")
+      setErrorMsg(
+        err instanceof Error ? err.message : "Network error triggering sync"
+      )
     } finally {
-      setIsSyncing(false)
+      setTriggering(false)
     }
   }
 
@@ -101,7 +110,7 @@ const ShopifySyncAdminPage = () => {
             margin: 0,
           }}
         >
-          Shopify Catalog Sync
+          Shopify &rarr; ILLUSION Catalog &amp; S3 WebP Sync
         </h1>
         <p
           style={{
@@ -111,34 +120,54 @@ const ShopifySyncAdminPage = () => {
             lineHeight: 1.5,
           }}
         >
-          Pulls published eveningwear directly from{" "}
-          <strong>{statusInfo?.sourceDomain || "illusionline.com"}</strong>,
-          cleans HTML descriptions into luxury plain text, uploads full-res
-          imagery directly to your Railway S3 Bucket, and generates{" "}
-          <code>Custom</code> Made-to-Measure variants priced in{" "}
-          <strong>AED</strong>. Existing handles are skipped automatically.
+          Paginates all published eveningwear from{" "}
+          <strong>{jobState?.sourceDomain || "illusionline.com"}</strong>,
+          converts and permanently re-hosts every photo into your Railway S3
+          Bucket as Q92 WebP, creates strictly Ready-to-Wear sizes (
+          <code>32</code>&ndash;<code>46</code>, removing <code>Custom</code>),
+          and sanitizes legacy MTM descriptions.
         </p>
 
-        {statusInfo && (
+        {jobState && (
           <div
             style={{
               marginTop: "16px",
               display: "flex",
-              gap: "24px",
+              flexWrap: "wrap",
+              gap: "20px",
               fontSize: "12px",
               color: "var(--fg-subtle, #6b7280)",
             }}
           >
             <span>
-              Total Medusa Products:{" "}
+              Published Products:{" "}
               <strong style={{ color: "var(--fg-base, #111827)" }}>
-                {statusInfo.totalMedusaProducts}
+                {jobState.totalPublishedProducts}
               </strong>
             </span>
             <span>
               Synced from Shopify:{" "}
               <strong style={{ color: "var(--fg-base, #111827)" }}>
-                {statusInfo.syncedFromShopifyCount}
+                {jobState.syncedFromShopifyCount}
+              </strong>
+            </span>
+            <span>
+              Remaining <code>cdn.shopify.com</code> URLs:{" "}
+              <strong
+                style={{
+                  color:
+                    jobState.remainingShopifyCdnCount === 0
+                      ? "#15803d"
+                      : "#b45309",
+                }}
+              >
+                {jobState.remainingShopifyCdnCount}
+              </strong>
+            </span>
+            <span>
+              S3 Bucket Provider:{" "}
+              <strong style={{ color: "var(--fg-base, #111827)" }}>
+                {jobState.s3Configured ? "Active (@medusajs/file-s3)" : "Local"}
               </strong>
             </span>
           </div>
@@ -155,68 +184,23 @@ const ShopifySyncAdminPage = () => {
         >
           <button
             type="button"
-            onClick={() => runSync(10)}
-            disabled={isSyncing}
+            onClick={() => triggerSync()}
+            disabled={isRunning}
             style={{
-              background: isSyncing ? "#6b7280" : "#111827",
+              background: isRunning ? "#6b7280" : "#111827",
               color: "#ffffff",
               border: "none",
               borderRadius: "6px",
               padding: "10px 18px",
               fontSize: "13px",
               fontWeight: 500,
-              cursor: isSyncing ? "not-allowed" : "pointer",
+              cursor: isRunning ? "not-allowed" : "pointer",
             }}
           >
-            {isSyncing
-              ? "Syncing Dresses & Uploading to S3..."
-              : "Sync 10 Dresses from Shopify"}
+            {isRunning
+              ? "Syncing Full Catalog to S3 WebP..."
+              : "Sync Full Shopify Catalog (S3 WebP)"}
           </button>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <label
-              htmlFor="custom-sync-limit"
-              style={{
-                fontSize: "12px",
-                color: "var(--fg-subtle, #6b7280)",
-              }}
-            >
-              Custom batch size:
-            </label>
-            <input
-              id="custom-sync-limit"
-              type="number"
-              min={1}
-              max={50}
-              value={batchLimit}
-              onChange={(e) => setBatchLimit(Number(e.target.value) || 10)}
-              style={{
-                width: "68px",
-                padding: "6px 8px",
-                fontSize: "12px",
-                borderRadius: "6px",
-                border: "1px solid var(--border-base, #d1d5db)",
-                background: "var(--bg-base, #ffffff)",
-                color: "var(--fg-base, #111827)",
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => runSync(batchLimit)}
-              disabled={isSyncing}
-              style={{
-                background: "transparent",
-                color: "var(--fg-base, #111827)",
-                border: "1px solid var(--border-base, #d1d5db)",
-                borderRadius: "6px",
-                padding: "7px 12px",
-                fontSize: "12px",
-                cursor: isSyncing ? "not-allowed" : "pointer",
-              }}
-            >
-              Run Custom Batch
-            </button>
-          </div>
         </div>
 
         {errorMsg && (
@@ -234,7 +218,7 @@ const ShopifySyncAdminPage = () => {
           </div>
         )}
 
-        {result && (
+        {jobState && jobState.status !== "idle" && (
           <div
             style={{
               marginTop: "20px",
@@ -244,54 +228,43 @@ const ShopifySyncAdminPage = () => {
               color: "var(--fg-base, #111827)",
             }}
           >
-            <div style={{ fontWeight: 600, marginBottom: "12px" }}>
-              Batch Summary: {result.importedCount ?? 0} imported ·{" "}
-              {result.skippedCount ?? 0} existing skipped ·{" "}
-              {result.errorCount ?? 0} errors
+            <div style={{ fontWeight: 600, marginBottom: "8px" }}>
+              {jobState.status === "running"
+                ? `Syncing ${jobState.processedCount} / ${
+                    jobState.totalCount || "..."
+                  }${
+                    jobState.currentHandle ? `: ${jobState.currentHandle}` : ""
+                  } — ${jobState.imagesUploadedCount} WebPs uploaded (${
+                    jobState.imagesReusedCount
+                  } reused)...`
+                : `Status: ${jobState.status.toUpperCase()} — ${
+                    jobState.createdCount
+                  } created · ${jobState.updatedCount} updated · ${
+                    jobState.imagesUploadedCount
+                  } WebPs uploaded (${jobState.imagesReusedCount} reused) · ${
+                    jobState.customVariantsRemovedCount
+                  } Custom variants removed · ${
+                    jobState.remainingShopifyCdnCount
+                  } cdn.shopify.com URLs remaining`}
             </div>
 
-            {result.imported && result.imported.length > 0 && (
-              <div style={{ marginBottom: "14px" }}>
-                <div
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    marginBottom: "6px",
-                  }}
-                >
-                  Imported Dresses:
-                </div>
-                <ul
-                  style={{
-                    margin: 0,
-                    paddingLeft: "20px",
-                    display: "grid",
-                    gap: "6px",
-                  }}
-                >
-                  {result.imported.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.title}</strong> — <code>{item.handle}</code>{" "}
-                      <span style={{ color: "var(--fg-subtle, #6b7280)" }}>
-                        (AED {item.aedPrice} · {item.imageCount} S3 images ·{" "}
-                        {item.variantCount} variants)
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {result.skipped && result.skipped.length > 0 && (
-              <div
+            {jobState.recentLogs.length > 0 && (
+              <pre
                 style={{
-                  fontSize: "12px",
-                  color: "var(--fg-subtle, #6b7280)",
+                  marginTop: "10px",
+                  padding: "12px",
+                  borderRadius: "6px",
+                  background: "#111827",
+                  color: "#e5e7eb",
+                  fontSize: "11px",
+                  lineHeight: 1.5,
+                  maxHeight: "280px",
+                  overflowY: "auto",
+                  whiteSpace: "pre-wrap",
                 }}
               >
-                Skipped existing handles:{" "}
-                {result.skipped.map((s) => s.handle).join(", ")}
-              </div>
+                {jobState.recentLogs.join("\n")}
+              </pre>
             )}
           </div>
         )}

@@ -1,6 +1,10 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import crypto from "crypto"
-import { runShopifyCatalogSync } from "../../../workflows/sync-shopify-products"
+import {
+  getShopifySyncJobSnapshot,
+  inspectMedusaCatalogCdnHealth,
+  startBackgroundShopifyCatalogSync,
+} from "../../../workflows/sync-shopify-products"
 
 function verifySyncSecret(req: MedusaRequest): boolean {
   const expected = (
@@ -42,7 +46,27 @@ function verifySyncSecret(req: MedusaRequest): boolean {
   return crypto.timingSafeEqual(expectedBuf, candidateBuf)
 }
 
-async function handleHookSync(req: MedusaRequest, res: MedusaResponse) {
+export async function GET(req: MedusaRequest, res: MedusaResponse) {
+  if (!verifySyncSecret(req)) {
+    res.status(401).json({
+      success: false,
+      message:
+        "Unauthorized: provide a valid ?secret= matching SHOPIFY_SYNC_SECRET or COOKIE_SECRET.",
+    })
+    return
+  }
+
+  const job = getShopifySyncJobSnapshot()
+  const health = await inspectMedusaCatalogCdnHealth(req.scope)
+
+  res.status(200).json({
+    success: true,
+    ...job,
+    ...health,
+  })
+}
+
+export async function POST(req: MedusaRequest, res: MedusaResponse) {
   if (!verifySyncSecret(req)) {
     res.status(401).json({
       success: false,
@@ -53,18 +77,23 @@ async function handleHookSync(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const body = (req.body || {}) as { limit?: number; domain?: string }
-  const queryLimit = req.query?.limit ? Number(req.query.limit) : undefined
-  const limit = body.limit ?? queryLimit ?? 10
+  const queryLimit =
+    req.query?.limit !== undefined ? Number(req.query.limit) : undefined
+  const limit = body.limit ?? queryLimit
 
   try {
-    const result = await runShopifyCatalogSync(req.scope, {
-      limit,
-      domain: body.domain,
-    })
+    const { alreadyRunning, job } = startBackgroundShopifyCatalogSync(
+      req.scope,
+      {
+        limit,
+        domain: body.domain,
+      }
+    )
 
-    res.status(200).json({
+    res.status(202).json({
       success: true,
-      ...result,
+      alreadyRunning,
+      ...job,
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
@@ -73,12 +102,4 @@ async function handleHookSync(req: MedusaRequest, res: MedusaResponse) {
       message,
     })
   }
-}
-
-export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  await handleHookSync(req, res)
-}
-
-export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  await handleHookSync(req, res)
 }
