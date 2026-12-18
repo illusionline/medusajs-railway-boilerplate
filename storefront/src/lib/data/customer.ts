@@ -259,3 +259,91 @@ export const updateCustomerAddress = async (
       return { success: false, error: err.toString() }
     })
 }
+
+export type PasswordActionState = {
+  success: boolean
+  error: string | null
+}
+
+export async function requestPasswordReset(
+  _currentState: PasswordActionState | null,
+  formData: FormData
+): Promise<PasswordActionState> {
+  const email = ((formData.get("email") as string) || "").trim()
+
+  if (!email || !email.includes("@")) {
+    return {
+      success: false,
+      error: "Please enter a valid email address.",
+    }
+  }
+
+  try {
+    await sdk.auth.resetPassword("customer", "emailpass", {
+      identifier: email,
+    })
+    return {
+      success: true,
+      error: null,
+    }
+  } catch (err: any) {
+    return {
+      success: false,
+      error:
+        err?.message ||
+        "Unable to process password reset request right now. Please try again.",
+    }
+  }
+}
+
+export async function resetCustomerPassword(
+  _currentState: PasswordActionState | null,
+  formData: FormData
+): Promise<PasswordActionState> {
+  const token = ((formData.get("token") as string) || "").trim()
+  const password = (formData.get("password") as string) || ""
+  const confirmPassword = (formData.get("confirm_password") as string) || ""
+
+  if (!token) {
+    return {
+      success: false,
+      error:
+        "Invalid or missing reset token. Please request a fresh password reset link.",
+    }
+  }
+
+  if (password.length < 8) {
+    return {
+      success: false,
+      error: "Your new password must be at least 8 characters long.",
+    }
+  }
+
+  if (password !== confirmPassword) {
+    return {
+      success: false,
+      error: "Passwords do not match. Please re-enter both fields.",
+    }
+  }
+
+  try {
+    await sdk.auth.updateProvider(
+      "customer",
+      "emailpass",
+      { password },
+      token
+    )
+    return {
+      success: true,
+      error: null,
+    }
+  } catch (err: any) {
+    return {
+      success: false,
+      error:
+        err?.message ||
+        "This password reset link has expired or is no longer valid. Please request a new reset link.",
+    }
+  }
+}
+

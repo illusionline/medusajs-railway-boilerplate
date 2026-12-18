@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { sendOrderConfirmationEmail } from "../lib/order-confirmation-email"
+import { sendInternalNewOrderAlertEmail } from "../lib/transactional-emails"
 
 export default async function orderPlacedEmailSubscriber({
   event: { data },
@@ -14,6 +15,7 @@ export default async function orderPlacedEmailSubscriber({
     return
   }
 
+  // 1. Customer Ready-to-Wear Order Confirmation Receipt
   try {
     const result = await sendOrderConfirmationEmail(container, orderId, {
       force: false,
@@ -32,6 +34,30 @@ export default async function orderPlacedEmailSubscriber({
     const message = err instanceof Error ? err.message : String(err)
     logger.error(
       `[order-email] Non-fatal SMTP error sending confirmation for order ${orderId}: ${message}`
+    )
+  }
+
+  // 2. Internal Concierge New-Order Alert (isolated try/catch so it never blocks customer receipts)
+  try {
+    const alertResult = await sendInternalNewOrderAlertEmail(
+      container,
+      orderId,
+      { force: false }
+    )
+
+    if (alertResult.skipped) {
+      logger.info(
+        `[order-email] Skipped duplicate internal new-order alert for order ${orderId} (already sent at ${alertResult.sentAt}).`
+      )
+    } else {
+      logger.info(
+        `[order-email] Sent internal new-order alert for order ${orderId} to ${alertResult.sentTo} (Message-ID: ${alertResult.messageId}).`
+      )
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    logger.error(
+      `[order-email] Non-fatal SMTP error sending internal alert for order ${orderId}: ${message}`
     )
   }
 }
