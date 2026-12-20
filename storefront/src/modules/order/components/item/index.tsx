@@ -38,12 +38,12 @@ const Item = ({ item, currencyCode }: ItemProps) => {
         />
       </Table.Cell>
 
-      <Table.Cell className="!pr-0 py-4 align-top">
+      <Table.Cell className="!pr-0 py-4 align-top whitespace-nowrap">
         <span className="!pr-0 flex flex-col items-end h-full justify-start">
-          <span className="flex gap-x-1">
-            <Text className="text-[#0A0A0A]/60">
-              <span data-testid="product-quantity">{item.quantity}</span>x{" "}
-            </Text>
+          <span className="flex items-baseline justify-end gap-x-1.5 whitespace-nowrap">
+            <span className="font-sans text-xs font-normal leading-[1.35] text-[#0A0A0A]/60 whitespace-nowrap">
+              <span data-testid="product-quantity">{item.quantity}</span> x
+            </span>
             <LineItemUnitPrice
               item={item}
               style="tight"

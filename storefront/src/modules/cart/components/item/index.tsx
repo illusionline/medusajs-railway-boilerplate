@@ -178,10 +178,10 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               data-testid="product-unit-price-row"
             >
               <span
-                className="font-sans text-xs font-normal leading-[1.35] text-[#0A0A0A]/60 m-0 p-0"
+                className="font-sans text-xs font-normal leading-[1.35] text-[#0A0A0A]/60 whitespace-nowrap m-0 p-0"
                 data-testid="product-quantity-prefix"
               >
-                {item.quantity}x
+                {item.quantity} x
               </span>
               <LineItemUnitPrice
                 item={item}
