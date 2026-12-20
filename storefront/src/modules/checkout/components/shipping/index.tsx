@@ -470,11 +470,11 @@ const Shipping: React.FC<ShippingProps> = ({
         <div>
           <div className="text-small-regular">
             {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
-              <div className="flex flex-col w-1/3">
+              <div className="flex flex-col w-full sm:w-1/2 min-w-0 break-words">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
                   Method
                 </Text>
-                <Text className="txt-medium text-ui-fg-subtle">
+                <Text className="txt-medium text-ui-fg-subtle break-words">
                   {cart.shipping_methods!.at(-1)!.name} (
                   {formatShippingAmount(cart.shipping_methods!.at(-1)!.amount)})
                 </Text>

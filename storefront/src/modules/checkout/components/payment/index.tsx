@@ -11,8 +11,8 @@ import PaymentButton from "@modules/checkout/components/payment-button"
 import PaymentContainer, {
   StripeCardContainer,
 } from "@modules/checkout/components/payment-container"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
 
 const Payment = ({
   cart,
@@ -29,7 +29,7 @@ const Payment = ({
     activeSession?.provider_id ??
     availablePaymentMethods?.find((m) => isNgenius(m.id))?.id ??
     availablePaymentMethods?.[0]?.id ??
-    ""
+    "pp_ngenius_ngenius"
 
   const [error, setError] = useState<string | null>(null)
   const [cardBrand, setCardBrand] = useState<string | null>(null)
@@ -38,21 +38,36 @@ const Payment = ({
     useState<string>(defaultProviderId)
 
   const searchParams = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
+
+  const prerequisitesReady = Boolean(
+    cart?.shipping_address?.address_1 &&
+      cart?.billing_address?.address_1 &&
+      cart?.email &&
+      (cart?.shipping_methods?.length ?? 0) > 0
+  )
 
   const currentStep = searchParams.get("step")
-  const isOpen = currentStep === "payment" || currentStep === "review"
+  const isOpen =
+    currentStep === "payment" ||
+    currentStep === "review" ||
+    (!currentStep && prerequisitesReady)
   const paymentErrorCode = searchParams.get("payment_error")
 
   const paidByGiftcard =
     cart?.gift_cards && cart?.gift_cards?.length > 0 && cart?.total === 0
 
   useEffect(() => {
-    if (!selectedPaymentMethod && defaultProviderId) {
+    if (
+      defaultProviderId &&
+      (!selectedPaymentMethod ||
+        (availablePaymentMethods?.length > 0 &&
+          !availablePaymentMethods.some(
+            (m) => m.id === selectedPaymentMethod
+          )))
+    ) {
       setSelectedPaymentMethod(defaultProviderId)
     }
-  }, [defaultProviderId, selectedPaymentMethod])
+  }, [availablePaymentMethods, defaultProviderId, selectedPaymentMethod])
 
   useEffect(() => {
     if (
@@ -84,32 +99,17 @@ const Payment = ({
     }
   }
 
-  const paymentReady =
-    (activeSession && (cart?.shipping_methods?.length ?? 0) !== 0) ||
-    paidByGiftcard
-
-  const createQueryString = useCallback(
-    (name: string, value: string) => {
-      const params = new URLSearchParams(searchParams)
-      params.delete("payment_error")
-      params.set(name, value)
-
-      return params.toString()
-    },
-    [searchParams]
-  )
-
-  const handleEdit = () => {
-    router.push(pathname + "?" + createQueryString("step", "payment"), {
-      scroll: false,
-    })
-  }
-
   useEffect(() => {
     setError(null)
   }, [isOpen])
 
   const isSolePaymentMethod = (availablePaymentMethods?.length ?? 0) <= 1
+  const resolvedInfoProviderId =
+    activeSession?.provider_id ||
+    selectedPaymentMethod ||
+    defaultProviderId ||
+    "pp_ngenius_ngenius"
+  const soleProviderInfo = paymentInfoMap[resolvedInfoProviderId]
 
   return (
     <div className="bg-transparent">
@@ -119,26 +119,13 @@ const Payment = ({
             className={clx(
               "flex flex-row items-center gap-x-2 font-display text-xl text-[#0A0A0A]",
               {
-                "opacity-50 pointer-events-none select-none":
-                  !isOpen && !paymentReady,
+                "opacity-50 select-none": !isOpen && !prerequisitesReady,
               }
             )}
           >
             Payment
-            {!isOpen && paymentReady && <CheckCircleSolid />}
+            {!isOpen && prerequisitesReady && <CheckCircleSolid />}
           </h2>
-          {!isOpen && paymentReady && (
-            <Text>
-              <button
-                type="button"
-                onClick={handleEdit}
-                className="text-xs uppercase tracking-[0.18em] text-[#0A0A0A]/70 hover:text-[#0A0A0A] underline underline-offset-4"
-                data-testid="edit-payment-button"
-              >
-                EDIT
-              </button>
-            </Text>
-          )}
         </div>
         {isOpen && (
           <p className="mt-1 text-[12px] text-[#767676]">
@@ -171,40 +158,67 @@ const Payment = ({
 
           {!paidByGiftcard && availablePaymentMethods?.length > 0 && (
             <>
-              <RadioGroup
-                value={selectedPaymentMethod}
-                onChange={(value: string) => setPaymentMethod(value)}
-                className="space-y-2.5"
-              >
-                {availablePaymentMethods.map((paymentMethod) => (
-                  <div key={paymentMethod.id}>
-                    {isStripeLike(paymentMethod.id) ? (
-                      <StripeCardContainer
-                        paymentProviderId={paymentMethod.id}
-                        selectedPaymentOptionId={selectedPaymentMethod}
-                        paymentInfoMap={paymentInfoMap}
-                        setCardBrand={setCardBrand}
-                        setError={setError}
-                        setCardComplete={setCardComplete}
-                      />
-                    ) : (
-                      <PaymentContainer
-                        paymentInfoMap={paymentInfoMap}
-                        paymentProviderId={paymentMethod.id}
-                        selectedPaymentOptionId={selectedPaymentMethod}
-                        hideRadio={isSolePaymentMethod}
-                      />
+              {isSolePaymentMethod &&
+              !isStripeLike(availablePaymentMethods[0]?.id) ? (
+                <div
+                  className="flex flex-col gap-y-2 py-4 border border-[#0A0A0A] bg-[#FAF9F6] px-5"
+                  data-testid="payment-informative-card"
+                >
+                  <div className="flex items-start justify-between gap-x-4">
+                    <div className="flex flex-col">
+                      <span className="text-[13.5px] font-medium text-[#111111]">
+                        {soleProviderInfo?.title ||
+                          availablePaymentMethods[0]?.id}
+                      </span>
+                      {soleProviderInfo?.subtitle && (
+                        <span className="mt-1.5 text-[12.5px] text-[#555555] leading-relaxed">
+                          {soleProviderInfo.subtitle}
+                        </span>
+                      )}
+                    </div>
+                    {soleProviderInfo?.icon && (
+                      <span className="justify-self-end text-[#0A0A0A] shrink-0 mt-0.5">
+                        {soleProviderInfo.icon}
+                      </span>
                     )}
                   </div>
-                ))}
-              </RadioGroup>
+                </div>
+              ) : (
+                <RadioGroup
+                  value={selectedPaymentMethod}
+                  onChange={(value: string) => setPaymentMethod(value)}
+                  className="space-y-2.5"
+                >
+                  {availablePaymentMethods.map((paymentMethod) => (
+                    <div key={paymentMethod.id}>
+                      {isStripeLike(paymentMethod.id) ? (
+                        <StripeCardContainer
+                          paymentProviderId={paymentMethod.id}
+                          selectedPaymentOptionId={selectedPaymentMethod}
+                          paymentInfoMap={paymentInfoMap}
+                          setCardBrand={setCardBrand}
+                          setError={setError}
+                          setCardComplete={setCardComplete}
+                        />
+                      ) : (
+                        <PaymentContainer
+                          paymentInfoMap={paymentInfoMap}
+                          paymentProviderId={paymentMethod.id}
+                          selectedPaymentOptionId={selectedPaymentMethod}
+                          hideRadio={isSolePaymentMethod}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </RadioGroup>
+              )}
 
               <PaymentMethodBadges align="start" className="mt-3 mb-5" />
             </>
           )}
 
           {paidByGiftcard && (
-            <div className="flex flex-col w-1/3 mb-5">
+            <div className="flex flex-col w-full sm:w-1/3 mb-5">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
                 Payment method
               </Text>
@@ -224,54 +238,15 @@ const Payment = ({
 
           <PaymentButton
             cart={cart}
-            selectedProviderId={selectedPaymentMethod}
+            selectedProviderId={selectedPaymentMethod || defaultProviderId}
             stripeCardComplete={cardComplete}
             data-testid="submit-order-button"
           />
         </div>
 
         <div className={isOpen ? "hidden" : "block"}>
-          {cart && paymentReady && activeSession ? (
-            <div className="flex items-start gap-x-6 w-full">
-              <div className="flex flex-col flex-1">
-                <Text className="text-xs uppercase tracking-[0.16em] text-[#0A0A0A]/55 mb-1">
-                  Payment Method
-                </Text>
-                <Text
-                  className="text-sm text-[#0A0A0A]"
-                  data-testid="payment-method-summary"
-                >
-                  {paymentInfoMap[activeSession?.provider_id]?.title ||
-                    activeSession?.provider_id}
-                </Text>
-              </div>
-              <div className="flex flex-col flex-1">
-                <Text className="text-xs uppercase tracking-[0.16em] text-[#0A0A0A]/55 mb-1">
-                  Settlement Channel
-                </Text>
-                <div
-                  className="flex gap-2 text-sm text-[#0A0A0A]/80 items-center"
-                  data-testid="payment-details-summary"
-                >
-                  {paymentInfoMap[selectedPaymentMethod]?.icon && (
-                    <Container className="flex items-center h-7 w-fit p-2 bg-[#F2EFE9] rounded-none shadow-none border border-[#0A0A0A]/15">
-                      {paymentInfoMap[selectedPaymentMethod]?.icon || (
-                        <CreditCard />
-                      )}
-                    </Container>
-                  )}
-                  <Text className="text-xs text-[#0A0A0A]/75">
-                    {isNgenius(activeSession?.provider_id)
-                      ? "N-Genius Online by Network · AED"
-                      : isStripeLike(selectedPaymentMethod) && cardBrand
-                      ? cardBrand
-                      : "AED Settlement Ready"}
-                  </Text>
-                </div>
-              </div>
-            </div>
-          ) : paidByGiftcard ? (
-            <div className="flex flex-col w-1/3">
+          {paidByGiftcard ? (
+            <div className="flex flex-col w-full sm:w-1/3">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
                 Payment method
               </Text>
@@ -282,7 +257,50 @@ const Payment = ({
                 Gift card
               </Text>
             </div>
-          ) : null}
+          ) : (
+            <div
+              className={clx(
+                "grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-6 w-full",
+                {
+                  "opacity-60": !prerequisitesReady,
+                }
+              )}
+            >
+              <div className="flex flex-col min-w-0">
+                <Text className="text-xs uppercase tracking-[0.16em] text-[#0A0A0A]/55 mb-1">
+                  Payment Method
+                </Text>
+                <Text
+                  className="text-sm text-[#0A0A0A]"
+                  data-testid="payment-method-summary"
+                >
+                  {soleProviderInfo?.title || "N-Genius Online by Network"}
+                </Text>
+              </div>
+              <div className="flex flex-col min-w-0">
+                <Text className="text-xs uppercase tracking-[0.16em] text-[#0A0A0A]/55 mb-1">
+                  Settlement Channel
+                </Text>
+                <div
+                  className="flex gap-2 text-sm text-[#0A0A0A]/80 items-center"
+                  data-testid="payment-details-summary"
+                >
+                  {soleProviderInfo?.icon && (
+                    <Container className="flex items-center h-7 w-fit p-2 bg-[#F2EFE9] rounded-none shadow-none border border-[#0A0A0A]/15">
+                      {soleProviderInfo.icon || <CreditCard />}
+                    </Container>
+                  )}
+                  <Text className="text-xs text-[#0A0A0A]/75">
+                    {isNgenius(resolvedInfoProviderId)
+                      ? "N-Genius Online by Network · AED"
+                      : isStripeLike(resolvedInfoProviderId) && cardBrand
+                      ? cardBrand
+                      : "AED Settlement Ready"}
+                  </Text>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
