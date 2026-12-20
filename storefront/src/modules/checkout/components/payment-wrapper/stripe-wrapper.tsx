@@ -1,45 +1,46 @@
 "use client"
 
-import { Stripe, StripeElementsOptions } from "@stripe/stripe-js"
 import { Elements } from "@stripe/react-stripe-js"
+import type { Stripe, StripeElementsOptions } from "@stripe/stripe-js"
+import { loadStripe } from "@stripe/stripe-js/pure"
 import { HttpTypes } from "@medusajs/types"
-import { createContext } from "react"
+import React, { useMemo } from "react"
+import { StripeContext } from "./stripe-context"
 
 type StripeWrapperProps = {
   paymentSession: HttpTypes.StorePaymentSession
   stripeKey?: string
-  stripePromise: Promise<Stripe | null> | null
+  medusaAccountId?: string
   children: React.ReactNode
 }
 
-export const StripeContext = createContext(false)
+let cachedPureStripePromise: Promise<Stripe | null> | null = null
 
 const StripeWrapper: React.FC<StripeWrapperProps> = ({
   paymentSession,
   stripeKey,
-  stripePromise,
+  medusaAccountId,
   children,
 }) => {
+  const stripePromise = useMemo(() => {
+    if (!stripeKey) {
+      return null
+    }
+    if (!cachedPureStripePromise) {
+      cachedPureStripePromise = loadStripe(
+        stripeKey,
+        medusaAccountId ? { stripeAccount: medusaAccountId } : undefined
+      )
+    }
+    return cachedPureStripePromise
+  }, [stripeKey, medusaAccountId])
+
   const options: StripeElementsOptions = {
     clientSecret: paymentSession!.data?.client_secret as string | undefined,
   }
 
-  if (!stripeKey) {
-    throw new Error(
-      "Stripe key is missing. Set NEXT_PUBLIC_STRIPE_KEY environment variable."
-    )
-  }
-
-  if (!stripePromise) {
-    throw new Error(
-      "Stripe promise is missing. Make sure you have provided a valid Stripe key."
-    )
-  }
-
-  if (!paymentSession?.data?.client_secret) {
-    throw new Error(
-      "Stripe client secret is missing. Cannot initialize Stripe."
-    )
+  if (!stripeKey || !stripePromise || !paymentSession?.data?.client_secret) {
+    return <>{children}</>
   }
 
   return (
@@ -51,4 +52,5 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
   )
 }
 
+export { StripeContext }
 export default StripeWrapper

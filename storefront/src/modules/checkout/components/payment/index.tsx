@@ -11,7 +11,6 @@ import PaymentButton from "@modules/checkout/components/payment-button"
 import PaymentContainer, {
   StripeCardContainer,
 } from "@modules/checkout/components/payment-container"
-import SettlementAndDutiesBanner from "@modules/checkout/components/settlement-and-duties-banner"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
@@ -169,8 +168,6 @@ const Payment = ({
               </p>
             </div>
           )}
-
-          <SettlementAndDutiesBanner cart={cart} />
 
           {!paidByGiftcard && availablePaymentMethods?.length > 0 && (
             <>

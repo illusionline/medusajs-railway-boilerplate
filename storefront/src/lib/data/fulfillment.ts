@@ -4,7 +4,9 @@ import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import { getAuthHeaders, getCacheOptions } from "./cookies"
 
-export const listCartShippingMethods = async (cartId: string) => {
+export const listCartShippingMethods = async (
+  cartId: string
+): Promise<HttpTypes.StoreCartShippingOption[]> => {
   const headers = {
     ...(await getAuthHeaders()),
   }
@@ -13,8 +15,8 @@ export const listCartShippingMethods = async (cartId: string) => {
     ...(await getCacheOptions("fulfillment")),
   }
 
-  return sdk.client
-    .fetch<HttpTypes.StoreShippingOptionListResponse>(
+  const fetchOnce = () =>
+    sdk.client.fetch<HttpTypes.StoreShippingOptionListResponse>(
       `/store/shipping-options`,
       {
         method: "GET",
@@ -26,10 +28,22 @@ export const listCartShippingMethods = async (cartId: string) => {
         cache: "no-store",
       }
     )
-    .then(({ shipping_options }) => shipping_options)
-    .catch(() => {
-      return null
-    })
+
+  try {
+    const { shipping_options } = await fetchOnce()
+    return shipping_options ?? []
+  } catch {
+    try {
+      const { shipping_options } = await fetchOnce()
+      return shipping_options ?? []
+    } catch (err) {
+      console.error(
+        `[listCartShippingMethods] Failed fetching shipping options for cart ${cartId}:`,
+        err instanceof Error ? err.message : err
+      )
+      return []
+    }
+  }
 }
 
 export const calculatePriceForShippingOption = async (

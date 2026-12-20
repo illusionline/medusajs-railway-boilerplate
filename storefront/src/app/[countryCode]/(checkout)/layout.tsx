@@ -27,7 +27,7 @@ export default function CheckoutLayout({
 
             <LocalizedClientLink
               href="/"
-              aria-label="ILLUSION — Official Online Atelier"
+              aria-label="ILLUSION — illusionline.com"
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center justify-center py-1"
               data-testid="store-link"
             >
@@ -58,9 +58,8 @@ export default function CheckoutLayout({
           Express
         </p>
         <p className="text-[10px] tracking-[0.06em] text-[#0A0A0A]/50">
-          © 2026 ILLUSION (@illusion.line). Official Online Atelier at
-          illusionline.com — Operated by ILLUSIONLINE CLOTHING TRADING, Dubai,
-          UAE.
+          © 2026 ILLUSION (@illusion.line). illusionline.com — Operated by
+          ILLUSIONLINE CLOTHING TRADING, Dubai, UAE.
         </p>
       </footer>
     </div>

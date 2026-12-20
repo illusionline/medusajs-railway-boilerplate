@@ -5,7 +5,7 @@ import { getLocale } from "@lib/data/locale-actions"
 import medusaError from "@lib/util/medusa-error"
 import { resolveAllowlistedStorefrontOrigin } from "@lib/util/public-origin"
 import { HttpTypes } from "@medusajs/types"
-import { revalidateTag } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { headers as nextHeaders } from "next/headers"
 import { redirect } from "next/navigation"
 import {
@@ -540,8 +540,22 @@ async function resolveActiveRouteCountryCode(
   return /^[a-z]{2}$/.test(configuredDefault) ? configuredDefault : "ae"
 }
 
+export type SetAddressesActionResult = {
+  ok: boolean
+  error: string | null
+  countryCode?: string
+  updatedAt?: number
+}
+
 // TODO: Pass a POJO instead of a form entity here
-export async function setAddresses(currentState: unknown, formData: FormData) {
+export async function setAddresses(
+  currentState: unknown,
+  formData: FormData
+): Promise<SetAddressesActionResult> {
+  const activeRouteCountryCode = await resolveActiveRouteCountryCode(
+    formData?.get("current_country_code") as string | null
+  )
+
   try {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
@@ -618,110 +632,95 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       ...(await getAuthHeaders()),
     }
 
-    // Inspect prior country & attached shipping methods before updating address
-    const prevCart = await sdk.client
-      .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
-        method: "GET",
-        query: {
-          fields: "id,shipping_address.country_code,*shipping_methods",
-        },
-        headers,
-        cache: "no-store",
-      })
-      .then((r) => r.cart)
-      .catch(() => null)
-
-    const previousCountry =
-      prevCart?.shipping_address?.country_code?.toLowerCase() || ""
-    const hadPreviousShippingMethod =
-      (prevCart?.shipping_methods?.length ?? 0) > 0
-
     await updateCart(data)
 
-    // Reconcile shipping methods whenever destination country changed or a method was already attached
-    if (
-      hadPreviousShippingMethod ||
-      (previousCountry && previousCountry !== shippingAddress.country_code)
-    ) {
-      try {
-        const [freshCartRes, freshOptionsRes] = await Promise.all([
-          sdk.client.fetch<HttpTypes.StoreCartResponse>(
-            `/store/carts/${cartId}`,
-            {
-              method: "GET",
-              query: {
-                fields: "id,shipping_address.country_code,*shipping_methods",
-              },
-              headers,
-              cache: "no-store",
-            }
-          ),
-          sdk.client.fetch<HttpTypes.StoreShippingOptionListResponse>(
-            `/store/shipping-options`,
-            {
-              method: "GET",
-              query: { cart_id: cartId },
-              headers,
-              cache: "no-store",
-            }
-          ),
-        ])
-
-        const validNonPickupOptions = (
-          freshOptionsRes?.shipping_options || []
-        ).filter(
-          (so) =>
-            (so as any).service_zone?.fulfillment_set?.type !== "pickup" &&
-            !so.insufficient_inventory
-        )
-        const validOptionIds = new Set(
-          validNonPickupOptions.map((so) => so.id)
-        )
-        const attachedMethods = freshCartRes?.cart?.shipping_methods || []
-
-        const hasIncompatibleAttachedMethod = attachedMethods.some(
-          (sm) =>
-            !sm.shipping_option_id || !validOptionIds.has(sm.shipping_option_id)
-        )
-        const wasClearedAcrossZoneSwitch =
-          hadPreviousShippingMethod &&
-          previousCountry !== shippingAddress.country_code &&
-          attachedMethods.length === 0 &&
-          validNonPickupOptions.length === 1
-
-        if (
-          (hasIncompatibleAttachedMethod || wasClearedAcrossZoneSwitch) &&
-          validNonPickupOptions.length > 0
-        ) {
-          await sdk.store.cart.addShippingMethod(
-            cartId,
-            { option_id: validNonPickupOptions[0].id },
-            {},
-            headers
-          )
-
-          const cartCacheTag = await getCacheTag("carts")
-          if (cartCacheTag) {
-            revalidateTag(cartCacheTag)
+    // Always reconcile shipping methods against fresh uncached shipping options for the destination country
+    // (handles both first-time Incognito checkout AND cross-zone UAE <-> GCC <-> Worldwide country edits!)
+    try {
+      const [freshCartRes, freshOptionsRes] = await Promise.all([
+        sdk.client.fetch<HttpTypes.StoreCartResponse>(
+          `/store/carts/${cartId}`,
+          {
+            method: "GET",
+            query: {
+              fields: "id,shipping_address.country_code,*shipping_methods",
+            },
+            headers,
+            cache: "no-store",
           }
-          const fulfillmentCacheTag = await getCacheTag("fulfillment")
-          if (fulfillmentCacheTag) {
-            revalidateTag(fulfillmentCacheTag)
+        ),
+        sdk.client.fetch<HttpTypes.StoreShippingOptionListResponse>(
+          `/store/shipping-options`,
+          {
+            method: "GET",
+            query: { cart_id: cartId },
+            headers,
+            cache: "no-store",
           }
+        ),
+      ])
+
+      const validNonPickupOptions = (
+        freshOptionsRes?.shipping_options || []
+      ).filter(
+        (so) =>
+          (so as any).service_zone?.fulfillment_set?.type !== "pickup" &&
+          !so.insufficient_inventory
+      )
+      const validOptionIds = new Set(
+        validNonPickupOptions.map((so) => so.id)
+      )
+      const attachedMethods = freshCartRes?.cart?.shipping_methods || []
+
+      const hasIncompatibleAttachedMethod = attachedMethods.some(
+        (sm) =>
+          !sm.shipping_option_id || !validOptionIds.has(sm.shipping_option_id)
+      )
+      const needsDefaultSingleOptionAttachment =
+        attachedMethods.length === 0 && validNonPickupOptions.length === 1
+
+      if (
+        (hasIncompatibleAttachedMethod || needsDefaultSingleOptionAttachment) &&
+        validNonPickupOptions.length > 0
+      ) {
+        await sdk.store.cart.addShippingMethod(
+          cartId,
+          { option_id: validNonPickupOptions[0].id },
+          {},
+          headers
+        )
+
+        const cartCacheTag = await getCacheTag("carts")
+        if (cartCacheTag) {
+          revalidateTag(cartCacheTag)
         }
-      } catch {
-        // Non-fatal: Delivery step UI will independently validate and select valid shipping option
+        const fulfillmentCacheTag = await getCacheTag("fulfillment")
+        if (fulfillmentCacheTag) {
+          revalidateTag(fulfillmentCacheTag)
+        }
       }
+    } catch (err) {
+      console.warn(
+        "[setAddresses] Non-fatal shipping method reconciliation warning:",
+        err instanceof Error ? err.message : err
+      )
+    }
+
+    revalidatePath(`/${activeRouteCountryCode}/checkout`, "page")
+
+    return {
+      ok: true,
+      error: null,
+      countryCode: activeRouteCountryCode,
+      updatedAt: Date.now(),
     }
   } catch (e: any) {
-    return e.message
+    return {
+      ok: false,
+      error:
+        e?.message || "Unable to save shipping address. Please try again.",
+    }
   }
-
-  const activeRouteCountryCode = await resolveActiveRouteCountryCode(
-    formData.get("current_country_code") as string | null
-  )
-
-  redirect(`/${activeRouteCountryCode}/checkout?step=delivery`)
 }
 
 /**

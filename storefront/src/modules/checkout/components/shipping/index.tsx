@@ -288,60 +288,92 @@ const Shipping: React.FC<ShippingProps> = ({
                     </Radio>
                   </RadioGroup>
                 )}
-                <RadioGroup
-                  value={shippingMethodId}
-                  onChange={(v) => {
-                    if (v) {
-                      return handleSetShippingMethod(v, "shipping")
-                    }
-                  }}
-                >
-                  {_shippingMethods?.map((option) => {
-                    const isDisabled =
-                      option.price_type === "calculated" &&
-                      !isLoadingPrices &&
-                      typeof calculatedPricesMap[option.id] !== "number"
+                {_shippingMethods && _shippingMethods.length > 0 ? (
+                  <RadioGroup
+                    value={shippingMethodId ?? ""}
+                    onChange={(v) => {
+                      if (v) {
+                        return handleSetShippingMethod(v, "shipping")
+                      }
+                    }}
+                  >
+                    {_shippingMethods.map((option) => {
+                      const isDisabled =
+                        option.price_type === "calculated" &&
+                        !isLoadingPrices &&
+                        typeof calculatedPricesMap[option.id] !== "number"
 
-                    return (
-                      <Radio
-                        key={option.id}
-                        value={option.id}
-                        data-testid="delivery-option-radio"
-                        disabled={isDisabled}
-                        className={clx(
-                          "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
-                          {
-                            "border-ui-border-interactive":
-                              option.id === shippingMethodId,
-                            "hover:shadow-brders-none cursor-not-allowed":
-                              isDisabled,
-                          }
-                        )}
-                      >
-                        <div className="flex items-center gap-x-4">
-                          <MedusaRadio
-                            checked={option.id === shippingMethodId}
-                          />
-                          <span className="text-base-regular">
-                            {option.name}
-                          </span>
-                        </div>
-                        <span className="justify-self-end text-ui-fg-base">
-                          {option.price_type === "flat" ? (
-                            formatShippingAmount(option.amount)
-                          ) : typeof calculatedPricesMap[option.id] ===
-                            "number" ? (
-                            formatShippingAmount(calculatedPricesMap[option.id])
-                          ) : isLoadingPrices ? (
-                            <Loader />
-                          ) : (
-                            "-"
+                      return (
+                        <Radio
+                          key={option.id}
+                          value={option.id}
+                          data-testid="delivery-option-radio"
+                          disabled={isDisabled}
+                          className={clx(
+                            "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+                            {
+                              "border-ui-border-interactive":
+                                option.id === shippingMethodId,
+                              "hover:shadow-brders-none cursor-not-allowed":
+                                isDisabled,
+                            }
                           )}
-                        </span>
-                      </Radio>
-                    )
-                  })}
-                </RadioGroup>
+                        >
+                          <div className="flex items-center gap-x-4">
+                            <MedusaRadio
+                              checked={option.id === shippingMethodId}
+                            />
+                            <span className="text-base-regular">
+                              {option.name}
+                            </span>
+                          </div>
+                          <span className="justify-self-end text-ui-fg-base">
+                            {option.price_type === "flat" ? (
+                              formatShippingAmount(option.amount)
+                            ) : typeof calculatedPricesMap[option.id] ===
+                              "number" ? (
+                              formatShippingAmount(
+                                calculatedPricesMap[option.id]
+                              )
+                            ) : isLoadingPrices ? (
+                              <Loader />
+                            ) : (
+                              "-"
+                            )}
+                          </span>
+                        </Radio>
+                      )
+                    })}
+                  </RadioGroup>
+                ) : !hasPickupOptions ? (
+                  <div className="border border-[#E5E5E5] bg-[#FAF9F6] px-5 py-4 text-xs text-[#333333] space-y-3">
+                    <p>
+                      {cart.shipping_address?.country_code
+                        ? "Refreshing courier options for your destination address..."
+                        : "Please confirm your shipping address first to load courier options."}
+                    </p>
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => router.refresh()}
+                        className="text-[11px] uppercase tracking-[0.16em] text-[#0A0A0A] underline underline-offset-4 hover:opacity-70"
+                      >
+                        Refresh Options
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(pathname + "?step=address", {
+                            scroll: false,
+                          })
+                        }
+                        className="text-[11px] uppercase tracking-[0.16em] text-[#0A0A0A]/70 underline underline-offset-4 hover:text-[#0A0A0A]"
+                      >
+                        Edit Shipping Address
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
@@ -359,7 +391,7 @@ const Shipping: React.FC<ShippingProps> = ({
               <div data-testid="delivery-options-container">
                 <div className="pb-8 md:pt-0 pt-2">
                   <RadioGroup
-                    value={shippingMethodId}
+                    value={shippingMethodId ?? ""}
                     onChange={(v) => {
                       if (v) {
                         return handleSetShippingMethod(v, "pickup")

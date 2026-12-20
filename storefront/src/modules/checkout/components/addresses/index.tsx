@@ -13,7 +13,7 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation"
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef } from "react"
 import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
 import ShippingAddress from "../shipping-address"
@@ -55,7 +55,22 @@ const Addresses = ({
     router.push(pathname + "?step=address", { scroll: false })
   }
 
-  const [message, formAction] = useActionState(setAddresses, null)
+  const [actionState, formAction] = useActionState(setAddresses, null)
+  const handledUpdatedAtRef = useRef<number>(0)
+
+  useEffect(() => {
+    if (
+      actionState?.ok &&
+      actionState.updatedAt &&
+      handledUpdatedAtRef.current !== actionState.updatedAt
+    ) {
+      handledUpdatedAtRef.current = actionState.updatedAt
+      const targetCountry = actionState.countryCode || routeCountryCode
+      router.push(`/${targetCountry}/checkout?step=delivery`, {
+        scroll: false,
+      })
+    }
+  }, [actionState, routeCountryCode, router])
 
   return (
     <div className="bg-white">
@@ -104,7 +119,10 @@ const Addresses = ({
             <SubmitButton className="mt-6" data-testid="submit-address-button">
               Continue to delivery
             </SubmitButton>
-            <ErrorMessage error={message} data-testid="address-error-message" />
+            <ErrorMessage
+              error={actionState?.error ?? null}
+              data-testid="address-error-message"
+            />
           </div>
         </form>
       ) : (
