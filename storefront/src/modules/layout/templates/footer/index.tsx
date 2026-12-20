@@ -179,9 +179,8 @@ export default async function Footer() {
         {/* Bottom Legal & Payment Descriptor Alignment Bar */}
         <div className="mt-14 pt-6 border-t border-white/15 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 text-[10px] tracking-[0.1em] text-white/55">
           <span>
-            © 2026 ILLUSION (@illusion.line). Official Online Atelier at
-            illusionline.com — Operated by ILLUSIONLINE CLOTHING TRADING, Dubai,
-            UAE.
+            © 2026 ILLUSION (@illusion.line). illusionline.com — Operated by
+            ILLUSIONLINE CLOTHING TRADING, Dubai, UAE.
           </span>
           <span className="uppercase tracking-[0.14em] text-white/45 shrink-0">
             ALL TRANSACTIONS SETTLED IN AED

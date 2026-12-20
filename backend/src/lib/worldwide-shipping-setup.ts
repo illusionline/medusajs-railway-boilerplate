@@ -92,7 +92,7 @@ export async function ensureWorldwideAedShippingSetup(
   const fulfillmentModuleService = container.resolve(Modules.FULFILLMENT)
 
   try {
-    const seqInfo = await ensureIllusionOrderNumberSequence()
+    const seqInfo = await ensureIllusionOrderNumberSequence(container)
     if (seqInfo) {
       logger.info(
         `[Worldwide Shipping Setup] Verified ILLUSION 8-digit order sequence (next order number: ${seqInfo.nextOrderNumber}).`
