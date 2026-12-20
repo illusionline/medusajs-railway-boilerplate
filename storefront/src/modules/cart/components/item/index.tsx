@@ -1,6 +1,6 @@
 "use client"
 
-import { Table, Text, clx } from "@medusajs/ui"
+import { Table, clx } from "@medusajs/ui"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import CartItemSelect from "@modules/cart/components/cart-item-select"
@@ -86,11 +86,17 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       >
         <div
           className={clx({
+            "m-0 p-0": type === "preview",
             "min-h-[36px] flex items-center": type === "full",
           })}
         >
           <p
-            className="font-display text-[12.5px] md:text-[13px] font-normal tracking-[0.04em] leading-snug text-[#111111] m-0"
+            className={clx(
+              "font-normal tracking-[0.04em] text-[#111111] m-0 p-0",
+              type === "preview"
+                ? "font-sans text-xs leading-[1.35]"
+                : "font-display text-[12.5px] md:text-[13px] leading-snug"
+            )}
             data-testid="product-title"
           >
             {item.product_title || item.title}
@@ -155,31 +161,46 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
 
       <Table.Cell
         className={clx("!pr-0 text-right", {
-          "py-5 align-top": type === "preview",
+          "py-5 align-top whitespace-nowrap": type === "preview",
           [fullCellAlignClass]: type === "full",
         })}
       >
         <div
           className={clx("!pr-0", {
-            "flex flex-col items-end justify-start": type === "preview",
+            "flex flex-col items-end justify-start m-0 p-0":
+              type === "preview",
             "h-[36px] flex items-center justify-end": type === "full",
           })}
         >
           {type === "preview" && (
-            <span className="flex gap-x-1 text-xs text-[#0A0A0A]/60">
-              <Text className="text-[#0A0A0A]/60">{item.quantity}x </Text>
+            <div
+              className="flex items-baseline justify-end gap-x-1.5 whitespace-nowrap m-0 p-0"
+              data-testid="product-unit-price-row"
+            >
+              <span
+                className="font-sans text-xs font-normal leading-[1.35] text-[#0A0A0A]/60 m-0 p-0"
+                data-testid="product-quantity-prefix"
+              >
+                {item.quantity}x
+              </span>
               <LineItemUnitPrice
                 item={item}
                 style="tight"
                 currencyCode={currencyCode}
               />
-            </span>
+            </div>
           )}
-          <LineItemPrice
-            item={item}
-            style="tight"
-            currencyCode={currencyCode}
-          />
+          <div
+            className={clx({
+              "mt-0.5 whitespace-nowrap": type === "preview",
+            })}
+          >
+            <LineItemPrice
+              item={item}
+              style="tight"
+              currencyCode={currencyCode}
+            />
+          </div>
         </div>
       </Table.Cell>
     </Table.Row>
