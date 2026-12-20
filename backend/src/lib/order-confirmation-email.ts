@@ -11,7 +11,6 @@ import {
   formatAddressLines,
   formatAED,
   formatEditorialDate,
-  formatUtcTimestamp,
   renderEditorialEmailShell,
   resolveEmailEnv,
   sendGmailSmtpMail,
@@ -71,83 +70,6 @@ type OrderGraphRecord = {
     name?: string | null
     amount?: unknown
   }> | null
-  payment_collections?: Array<{
-    payments?: Array<{
-      id?: string
-      provider_id?: string | null
-      amount?: unknown
-      captured_at?: string | Date | null
-      data?: Record<string, unknown> | null
-    }> | null
-  }> | null
-}
-
-function extractPaymentAuditSummary(
-  order: OrderGraphRecord,
-  formattedTotal: string
-): {
-  settlementLine: string
-  referenceLine: string
-} {
-  const payment = order.payment_collections?.[0]?.payments?.[0]
-  const data =
-    payment?.data && typeof payment.data === "object"
-      ? (payment.data as Record<string, unknown>)
-      : {}
-  const summary =
-    data.paymentSummary && typeof data.paymentSummary === "object"
-      ? (data.paymentSummary as Record<string, unknown>)
-      : {}
-
-  const origin = String(summary.origin || "").trim().toUpperCase()
-  const scheme = String(summary.scheme || "").trim().toUpperCase()
-  const maskedPan = String(summary.maskedPan || "").trim()
-  const authCode = String(summary.authCode || "").trim()
-  const paymentRef = String(
-    summary.paymentReference || data.ngeniusOrderRef || payment?.id || ""
-  ).trim()
-  const ngeniusOrderRef = String(data.ngeniusOrderRef || "").trim()
-  const rawState = String(
-    summary.state ||
-      data.ngeniusState ||
-      (payment?.captured_at ? "CAPTURED" : "CAPTURED")
-  )
-    .trim()
-    .toUpperCase()
-
-  const methodParts: string[] = []
-  if (origin.includes("APPLE")) {
-    methodParts.push("APPLE_PAY")
-  }
-  if (scheme) {
-    methodParts.push(scheme)
-  } else if (!methodParts.length) {
-    methodParts.push("CARD")
-  }
-  if (maskedPan) {
-    methodParts.push(maskedPan)
-  }
-
-  const settlementStatus =
-    rawState === "CAPTURED" || rawState === "PURCHASED"
-      ? "CAPTURED"
-      : rawState || "CAPTURED"
-
-  const settlementLine = `${formattedTotal} — ${settlementStatus} (${methodParts.join(
-    " · "
-  )})`
-
-  const refParts: string[] = []
-  if (authCode) refParts.push(`Auth Code: ${authCode}`)
-  if (ngeniusOrderRef) refParts.push(`Order Ref: ${ngeniusOrderRef}`)
-  if (paymentRef && paymentRef !== ngeniusOrderRef) {
-    refParts.push(`Payment Ref: ${paymentRef}`)
-  }
-
-  return {
-    settlementLine,
-    referenceLine: refParts.join(" · ") || "Verified Electronic Settlement",
-  }
 }
 
 /**
@@ -194,7 +116,6 @@ export async function sendOrderConfirmationEmail(
       "shipping_address.*",
       "billing_address.*",
       "shipping_methods.*",
-      "payment_collections.payments.*",
     ],
     filters: { id: orderId },
   })
@@ -238,7 +159,6 @@ export async function sendOrderConfirmationEmail(
   const orderConfirmedUrl = `${env.storefrontUrl}/ae/order/${encodeURIComponent(
     order.id
   )}/confirmed`
-  const refundPolicyUrl = `${env.storefrontUrl}/ae/policies/refund-policy`
 
   const totalAmount = toSafeNumber(order.total)
   const subtotalAmount =
@@ -298,10 +218,6 @@ export async function sendOrderConfirmationEmail(
     }
   })
 
-  const termsAcceptedUtc = formatUtcTimestamp(
-    existingMeta.terms_accepted_at || order.created_at
-  )
-  const paymentAudit = extractPaymentAuditSummary(order, formattedTotal)
   const orderDateFormatted = formatEditorialDate(order.created_at)
 
   const itemsHtml = enrichedItems
@@ -364,9 +280,7 @@ export async function sendOrderConfirmationEmail(
             )}</td>
           </tr>
           <tr>
-            <td style="padding:5px 0;color:#767676;">Shipping (${escapeHtml(
-              shippingMethodName
-            )})</td>
+            <td style="padding:5px 0;color:#767676;">Shipping</td>
             <td align="right" style="padding:5px 0;color:#111111;">${escapeHtml(
               formattedShipping
             )}</td>
@@ -392,10 +306,10 @@ export async function sendOrderConfirmationEmail(
               : ""
           }
           <tr>
-            <td style="padding:14px 0 6px 0;border-top:1px solid #111111;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:#111111;">
+            <td style="padding:14px 0 6px 0;border-top:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.4;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:#111111;">
               Total Settled (AED)
             </td>
-            <td align="right" style="padding:14px 0 6px 0;border-top:1px solid #111111;font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#111111;">
+            <td align="right" style="padding:14px 0 6px 0;border-top:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.4;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:#111111;white-space:nowrap;">
               ${escapeHtml(formattedTotal)}
             </td>
           </tr>
@@ -414,7 +328,7 @@ export async function sendOrderConfirmationEmail(
 
     <!-- Addresses & Dispatch Method -->
     <tr>
-      <td style="padding:24px 36px;border-top:1px solid #E5E5E5;border-bottom:1px solid #E5E5E5;background-color:#FAFAFA;">
+      <td style="padding:24px 36px 28px 36px;border-top:1px solid #E5E5E5;background-color:#FAFAFA;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td valign="top" width="50%" style="padding-right:16px;">
@@ -447,52 +361,9 @@ export async function sendOrderConfirmationEmail(
         </table>
       </td>
     </tr>
-
-    <!-- Ready-to-Wear Delivery, Customs & Returns Summary -->
-    <tr>
-      <td style="padding:28px 36px;">
-        <div style="border:1px solid #E5E5E5;background-color:#FFFFFF;padding:20px 22px;">
-          <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:#111111;margin-bottom:12px;border-bottom:1px solid #E5E5E5;padding-bottom:8px;">
-            Dispatch, Delivery &amp; Client Policy Summary
-          </div>
-
-          <p style="margin:0 0 9px 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#333333;">
-            <strong style="color:#111111;">Preparation &amp; Dispatch:</strong> Orders are prepared and quality-inspected prior to courier dispatch (typically 1&ndash;5 business days, depending on availability).
-          </p>
-
-          <p style="margin:0 0 9px 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#333333;">
-            <strong style="color:#111111;">Regional Delivery Estimates:</strong> UAE complimentary courier delivery (1&ndash;2 business days from dispatch) &middot; GCC express delivery (2&ndash;3 business days from dispatch) &middot; International DHL Express worldwide delivery (2&ndash;5 business days from dispatch; international shipments outside the UAE ship DDU, where destination import duties and local taxes are the responsibility of the recipient).
-          </p>
-
-          <p style="margin:0 0 14px 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#333333;">
-            <strong style="color:#111111;">Returns &amp; Size Exchanges:</strong> Unworn, unaltered items with original tags and security ribbon intact are eligible for Store Credit (in AED) or a standard size exchange within 15 days of delivery per our <a href="${escapeHtml(
-              refundPolicyUrl
-            )}" style="color:#111111;text-decoration:underline;">Refund &amp; Returns Policy</a>.
-          </p>
-
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E5E5E5;padding-top:10px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:#111111;">
-            <tr>
-              <td style="padding-top:8px;color:#767676;width:44%;">&bull; Terms Accepted Timestamp (UTC):</td>
-              <td style="padding-top:8px;font-weight:600;color:#111111;">${escapeHtml(
-                termsAcceptedUtc
-              )}</td>
-            </tr>
-            <tr>
-              <td valign="top" style="color:#767676;">&bull; Payment Settlement:</td>
-              <td style="font-weight:600;color:#111111;">
-                ${escapeHtml(paymentAudit.settlementLine)}<br />
-                <span style="font-weight:400;font-size:10px;color:#555555;">${escapeHtml(
-                  paymentAudit.referenceLine
-                )}</span>
-              </td>
-            </tr>
-          </table>
-        </div>
-      </td>
-    </tr>
   `
 
-  const emailSubject = `ILLUSION — Order Confirmation (${illusionOrderNumber})`
+  const emailSubject = `ILLUSIONLINE — Order Confirmation #${illusionOrderNumber}`
 
   const html = renderEditorialEmailShell({
     documentTitle: emailSubject,
@@ -504,8 +375,6 @@ export async function sendOrderConfirmationEmail(
       `Order Number: ${illusionOrderNumber}`,
       `Order Date: ${orderDateFormatted}`,
     ],
-    introHtml:
-      "Thank you for shopping with ILLUSION. Your order has been confirmed and settled in United Arab Emirates Dirhams (AED).",
     ctaLabel: "View Order Online",
     ctaUrl: orderConfirmedUrl,
     bodyRowsHtml,
@@ -522,7 +391,7 @@ export async function sendOrderConfirmationEmail(
     .join("\n")
 
   const text = [
-    `ILLUSION — ORDER CONFIRMATION`,
+    `ILLUSIONLINE — ORDER CONFIRMATION #${illusionOrderNumber}`,
     greetingHeading,
     `Your order has been received.`,
     "",
@@ -534,7 +403,7 @@ export async function sendOrderConfirmationEmail(
     plainTextItems,
     "",
     `Subtotal: ${formattedSubtotal}`,
-    `Shipping (${shippingMethodName}): ${formattedShipping}`,
+    `Shipping: ${formattedShipping}`,
     ...(discountAmount > 0
       ? [`Discount: - ${formatAED(discountAmount)}`]
       : []),
@@ -554,19 +423,8 @@ export async function sendOrderConfirmationEmail(
     "",
     `DISPATCH METHOD: ${shippingMethodName}`,
     "",
-    "------------------------------------------------------------",
-    "DISPATCH, DELIVERY & CLIENT POLICY SUMMARY",
-    "------------------------------------------------------------",
-    "• Preparation & Dispatch: Orders are prepared and quality-inspected prior to courier dispatch (typically 1–5 business days, depending on availability).",
-    "• UAE Delivery: Complimentary courier delivery (1–2 business days from dispatch).",
-    "• GCC Delivery: Express delivery (2–3 business days from dispatch).",
-    "• International Delivery: DHL Express worldwide delivery (2–5 business days from dispatch; international shipments outside the UAE ship DDU, where destination import duties and local taxes are the responsibility of the recipient).",
-    `• Returns & Size Exchanges: Unworn, unaltered items with original tags and security ribbon intact are eligible for Store Credit (in AED) or a standard size exchange within 15 days of delivery per our Refund & Returns Policy (${refundPolicyUrl}).`,
-    "",
-    `• Terms Accepted Timestamp (UTC): ${termsAcceptedUtc}`,
-    `• Payment Settlement: ${paymentAudit.settlementLine} (${paymentAudit.referenceLine})`,
-    "",
-    `Questions? Contact ${env.gmailUser}.`,
+    `Client Care: ${env.gmailUser}`,
+    `© ${new Date().getUTCFullYear()} ILLUSION`,
   ].join("\n")
 
   const dispatched = await sendGmailSmtpMail({

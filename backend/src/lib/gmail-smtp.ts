@@ -289,6 +289,12 @@ export function renderEditorialEmailShell({
   supportEmail?: string
 }): string {
   const year = new Date().getUTCFullYear()
+  const env = resolveEmailEnv()
+  const publicStorefrontOrigin = /^https:\/\//i.test(env.storefrontUrl)
+    ? env.storefrontUrl
+    : "https://beta.illusionline.com"
+  const logoUrl = `${publicStorefrontOrigin}/email/illusion-logo-dark.png`
+
   const headingStyle = preserveHeadingCase
     ? "margin-top:20px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:26px;font-weight:300;letter-spacing:0.01em;color:#0A0A0A;"
     : "margin-top:18px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;letter-spacing:0.05em;text-transform:uppercase;color:#111111;"
@@ -311,9 +317,13 @@ export function renderEditorialEmailShell({
           <!-- Monochrome Wordmark Masthead -->
           <tr>
             <td align="center" style="padding:40px 36px 28px 36px;border-bottom:1px solid #E5E5E5;">
-              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;letter-spacing:0.38em;text-transform:uppercase;color:#0A0A0A;font-weight:500;">
-                ILLUSION
-              </div>
+              <img
+                src="${escapeHtml(logoUrl)}"
+                alt="ILLUSION"
+                width="129"
+                height="24"
+                style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:129px;height:24px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;letter-spacing:0.32em;color:#0A0A0A;"
+              />
               <div style="${headingStyle}">
                 ${escapeHtml(heading)}
               </div>
@@ -340,7 +350,7 @@ export function renderEditorialEmailShell({
               }
               ${
                 ctaLabel && ctaUrl
-                  ? `<div style="margin-top:22px;">
+                  ? `<div style="margin-top:${introHtml ? "22px" : "18px"};">
                       <a href="${escapeHtml(
                         ctaUrl
                       )}" target="_blank" style="display:inline-block;padding:13px 28px;background-color:#0A0A0A;color:#FFFFFF;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;font-weight:500;">
@@ -362,7 +372,7 @@ export function renderEditorialEmailShell({
               )}" style="color:#111111;text-decoration:underline;">${escapeHtml(
     supportEmail
   )}</a><br />
-              &copy; ${year} ILLUSION &middot; Eveningwear &amp; Ready-to-Wear
+              &copy; ${year} ILLUSION
             </td>
           </tr>
         </table>
