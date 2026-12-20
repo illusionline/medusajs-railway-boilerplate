@@ -3,6 +3,7 @@ import { cookies as nextCookies } from "next/headers"
 
 import { resolveOrderCustomerFirstName } from "@lib/util/illusion-order-number"
 import CartTotals from "@modules/common/components/cart-totals"
+import Divider from "@modules/common/components/divider"
 import Items from "@modules/order/components/items"
 import OnboardingCta from "@modules/order/components/onboarding-cta"
 import OrderDetails from "@modules/order/components/order-details"
@@ -28,31 +29,45 @@ export default async function OrderCompletedTemplate({
       <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
         {isOnboarding && <OnboardingCta orderId={order.id} />}
         <div
-          className="flex flex-col gap-4 max-w-4xl h-full bg-white w-full py-10"
+          className="flex flex-col max-w-4xl h-full bg-white w-full py-10"
           data-testid="order-complete-container"
         >
-          <div className="mb-2">
+          <div>
             <Heading
               level="h1"
-              className="font-display text-3xl font-light text-[#0A0A0A]"
+              className="font-display text-3xl font-light text-[#0A0A0A] p-0 my-0 mr-0 -ml-[1.5px]"
             >
               {greeting}
             </Heading>
-            <p className="text-sm sm:text-base font-normal text-[#767676] mt-1">
+            <p className="text-sm sm:text-base font-normal text-[#767676] mt-2.5 mb-0 mx-0 p-0">
               Your order has been received.
             </p>
           </div>
+
+          <Divider
+            className="!my-5 !border-[#E5E5E5]"
+            data-testid="order-separator-1"
+          />
+
           <OrderDetails order={order} />
+
+          <Divider
+            className="!my-5 !border-[#E5E5E5]"
+            data-testid="order-separator-3"
+          />
+
           <Heading
             level="h2"
-            className="flex flex-row font-display text-3xl font-light text-[#0A0A0A] mt-4"
+            className="flex flex-row font-display text-3xl font-light text-[#0A0A0A] mb-4"
           >
             Summary
           </Heading>
-          <Items order={order} />
-          <CartTotals totals={order} isOrderConfirmation />
-          <ShippingDetails order={order} />
-          <PaymentDetails order={order} />
+          <div className="flex flex-col gap-4">
+            <Items order={order} />
+            <CartTotals totals={order} isOrderConfirmation />
+            <ShippingDetails order={order} />
+            <PaymentDetails order={order} />
+          </div>
         </div>
       </div>
     </div>

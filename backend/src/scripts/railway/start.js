@@ -87,10 +87,15 @@ const ensureIllusionOrderNumberTrigger = async () => {
   });
 
   const triggerSql = `
+    CREATE TABLE IF NOT EXISTS illusion_system_migrations (
+      key TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE SEQUENCE IF NOT EXISTS illusion_order_number_seq
-      START WITH 1238
+      START WITH 1237
       INCREMENT BY 1
-      MINVALUE 1238
+      MINVALUE 1
       NO MAXVALUE
       CACHE 1;
 
@@ -148,28 +153,94 @@ const ensureIllusionOrderNumberTrigger = async () => {
     $$;
 
     DO $$
+    DECLARE
+      tbl_rec RECORD;
+      already_calibrated boolean;
+      effective_val bigint;
     BEGIN
-      IF EXISTS (
-        SELECT 1
-        FROM pg_class c
-        JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE c.relname = 'order'
-          AND c.relkind = 'r'
-          AND n.nspname = current_schema()
-      ) THEN
+      FOR tbl_rec IN
+        SELECT c.table_name
+        FROM information_schema.columns c
+        JOIN information_schema.tables t
+          ON t.table_schema = c.table_schema
+         AND t.table_name = c.table_name
+        WHERE c.table_schema = current_schema()
+          AND c.table_name IN ('order', 'orders')
+          AND c.column_name = 'metadata'
+          AND t.table_type = 'BASE TABLE'
+      LOOP
         IF NOT EXISTS (
           SELECT 1
-          FROM pg_trigger t
-          JOIN pg_class c ON c.oid = t.tgrelid
-          JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE t.tgname = 'trg_assign_illusion_order_number'
-            AND c.relname = 'order'
-            AND n.nspname = current_schema()
+          FROM pg_trigger trg
+          JOIN pg_class cls ON cls.oid = trg.tgrelid
+          JOIN pg_namespace nsp ON nsp.oid = cls.relnamespace
+          WHERE trg.tgname = 'trg_assign_illusion_order_number'
+            AND cls.relname = tbl_rec.table_name
+            AND nsp.nspname = current_schema()
         ) THEN
-          CREATE TRIGGER trg_assign_illusion_order_number
-          BEFORE INSERT OR UPDATE OF metadata ON "order"
-          FOR EACH ROW
-          EXECUTE FUNCTION assign_illusion_order_number();
+          EXECUTE format(
+            'CREATE TRIGGER trg_assign_illusion_order_number BEFORE INSERT OR UPDATE OF metadata ON %I FOR EACH ROW EXECUTE FUNCTION assign_illusion_order_number()',
+            tbl_rec.table_name
+          );
+        END IF;
+      END LOOP;
+
+      SELECT EXISTS (
+        SELECT 1
+        FROM illusion_system_migrations
+        WHERE key = 'illusion_seq_calibrated_1236'
+      ) INTO already_calibrated;
+
+      IF NOT already_calibrated THEN
+        FOR tbl_rec IN
+          SELECT c.table_name
+          FROM information_schema.columns c
+          JOIN information_schema.tables t
+            ON t.table_schema = c.table_schema
+           AND t.table_name = c.table_name
+          WHERE c.table_schema = current_schema()
+            AND c.table_name IN ('order', 'orders')
+            AND c.column_name = 'metadata'
+            AND t.table_type = 'BASE TABLE'
+        LOOP
+          EXECUTE format($bf$
+            WITH numbered AS (
+              SELECT
+                id,
+                (1236 - ROW_NUMBER() OVER (ORDER BY created_at DESC, id DESC) + 1) AS assigned_counter
+              FROM %I
+              WHERE metadata IS NULL
+                 OR jsonb_typeof(metadata) <> 'object'
+                 OR NULLIF(BTRIM(COALESCE(metadata->>'illusion_order_number', '')), '') IS NULL
+            )
+            UPDATE %I AS o
+            SET metadata = (
+              CASE
+                WHEN o.metadata IS NULL OR jsonb_typeof(o.metadata) <> 'object' THEN '{}'::jsonb
+                ELSE o.metadata
+              END
+            ) || jsonb_build_object(
+              'illusion_order_number',
+              '29' || LPAD(GREATEST(numbered.assigned_counter, 1)::text, 4, '0') || '21'
+            )
+            FROM numbered
+            WHERE o.id = numbered.id
+              AND numbered.assigned_counter >= 1
+          $bf$, tbl_rec.table_name, tbl_rec.table_name);
+        END LOOP;
+
+        PERFORM setval('illusion_order_number_seq', 1236, true);
+
+        INSERT INTO illusion_system_migrations (key)
+        VALUES ('illusion_seq_calibrated_1236')
+        ON CONFLICT (key) DO NOTHING;
+      ELSE
+        SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END
+        INTO effective_val
+        FROM illusion_order_number_seq;
+
+        IF effective_val < 1236 THEN
+          PERFORM setval('illusion_order_number_seq', 1236, true);
         END IF;
       END IF;
     END
@@ -183,7 +254,7 @@ const ensureIllusionOrderNumberTrigger = async () => {
       "SELECT last_value, is_called FROM illusion_order_number_seq;",
     );
     const row = rows[0] || {};
-    const lastVal = Number(row.last_value || 1238);
+    const lastVal = Number(row.last_value || 1236);
     const isCalled = Boolean(row.is_called);
     const nextCounter = isCalled ? lastVal + 1 : lastVal;
     const padded =
@@ -191,7 +262,7 @@ const ensureIllusionOrderNumberTrigger = async () => {
         ? String(nextCounter).padStart(4, "0")
         : String(nextCounter);
     console.log(
-      `[illusion-order-seq] Sequence & BEFORE INSERT trigger active on "order" (is_called=${isCalled}, last_value=${lastVal} -> next order will receive 29${padded}21).`,
+      `[illusion-order-seq] Global sequence & BEFORE INSERT trigger active on "order" (is_called=${isCalled}, last_value=${lastVal} -> next global order will receive 29${padded}21).`,
     );
   } catch (error) {
     console.error(

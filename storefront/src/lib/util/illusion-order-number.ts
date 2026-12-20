@@ -1,5 +1,3 @@
-export const ILLUSION_ORDER_SEQUENCE_START = 1238
-
 export type OrderWithIllusionNumber = {
   id?: string | null
   display_id?: number | string | null
@@ -12,9 +10,8 @@ export type OrderWithIllusionNumber = {
 
 /**
  * Returns the 8-digit ILLUSION Order Number (`29XXXX21`).
- * 1. Reads `order.metadata?.illusion_order_number` assigned atomically by the Postgres `BEFORE INSERT` trigger.
- * 2. Falls back cleanly for legacy pre-sequence test orders (`#1` -> `29000121`, `#2` -> `29000221`)
- *    strictly for display without touching or advancing `illusion_order_number_seq`.
+ * Reads `order.metadata?.illusion_order_number` first, then `custom_display_id`.
+ * NEVER pads raw low `display_id` (`1`, `2`, `3`) into a misleading `29000221` string!
  */
 export function getIllusionOrderNumber(
   order?: OrderWithIllusionNumber | null
@@ -47,18 +44,7 @@ export function getIllusionOrderNumber(
     order.display_id !== undefined &&
     String(order.display_id).trim() !== ""
   ) {
-    const cleanDisplay = String(order.display_id).trim().replace(/^#/, "")
-    if (/^\d+$/.test(cleanDisplay)) {
-      if (/^29\d{4,}21$/.test(cleanDisplay)) {
-        return cleanDisplay
-      }
-      const n = Number(cleanDisplay)
-      if (Number.isFinite(n) && n > 0 && n < ILLUSION_ORDER_SEQUENCE_START) {
-        return `29${String(Math.trunc(n)).padStart(4, "0")}21`
-      }
-      return `29${cleanDisplay.padStart(4, "0")}21`
-    }
-    return cleanDisplay
+    return String(order.display_id).trim().replace(/^#/, "")
   }
 
   const fallbackId = (order.id || "").trim()

@@ -18,6 +18,7 @@ import {
   sendGmailSmtpMail,
   toSafeNumber,
 } from "./gmail-smtp"
+import { ensureOrderHasIllusionNumber } from "./illusion-order-number"
 
 export type TransactionalEmailResult = {
   skipped: boolean
@@ -220,6 +221,7 @@ export async function sendInternalNewOrderAlertEmail(
   }
 
   const env = resolveEmailEnv()
+  await ensureOrderHasIllusionNumber(container, orderId).catch(() => null)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const orderModuleService = container.resolve(Modules.ORDER)
 

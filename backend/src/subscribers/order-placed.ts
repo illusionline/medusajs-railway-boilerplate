@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ensureOrderHasIllusionNumber } from "../lib/illusion-order-number"
 import { sendOrderConfirmationEmail } from "../lib/order-confirmation-email"
 import { sendInternalNewOrderAlertEmail } from "../lib/transactional-emails"
 
@@ -13,6 +14,16 @@ export default async function orderPlacedEmailSubscriber({
   if (!orderId) {
     logger.warn("[order-email] order.placed event received without order id.")
     return
+  }
+
+  // Ensure global 8-digit ILLUSION Order Number (29XXXX21) is persisted on order.metadata before dispatching emails
+  try {
+    await ensureOrderHasIllusionNumber(container, orderId)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    logger.warn(
+      `[order-email] Non-fatal warning verifying illusion_order_number for ${orderId}: ${message}`
+    )
   }
 
   // 1. Customer Ready-to-Wear Order Confirmation Receipt

@@ -84,11 +84,11 @@ const CartTotals: React.FC<CartTotalsProps> = ({
       <div className="h-px w-full bg-[#0A0A0A]/10 my-4" />
 
       <div className="flex items-baseline justify-between text-[#0A0A0A]">
-        <span className="text-xs uppercase tracking-[0.2em]">
+        <span className="font-sans text-xs leading-4 font-medium uppercase tracking-[0.2em] text-[#0A0A0A]">
           Total ({resolvedTotalCurrency})
         </span>
         <span
-          className="font-display text-2xl text-[#0A0A0A]"
+          className="font-sans text-xs leading-4 font-semibold tracking-[0.06em] text-[#0A0A0A] whitespace-nowrap"
           data-testid="cart-total"
           data-value={safeTotal}
         >
