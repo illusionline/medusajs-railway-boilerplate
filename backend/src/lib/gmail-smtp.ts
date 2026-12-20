@@ -1,5 +1,9 @@
 import { BigNumber, MedusaError } from "@medusajs/framework/utils"
 import nodemailer from "nodemailer"
+import {
+  getIllusionOrderNumber,
+  OrderWithIllusionNumber,
+} from "./illusion-order-number"
 
 export type EmailAddressRecord = {
   first_name?: string | null
@@ -206,15 +210,8 @@ export function formatEditorialDate(raw?: unknown): string {
   }
 }
 
-export function formatOrderDisplayId(order: {
-  id: string
-  display_id?: number | string | null
-}): string {
-  return order.display_id !== null &&
-    order.display_id !== undefined &&
-    String(order.display_id).trim() !== ""
-    ? String(order.display_id)
-    : order.id.replace(/^order_/, "").slice(-8).toUpperCase()
+export function formatOrderDisplayId(order: OrderWithIllusionNumber): string {
+  return getIllusionOrderNumber(order)
 }
 
 export function formatAddressLines(addr?: EmailAddressRecord | null): string[] {
@@ -270,6 +267,9 @@ export function renderEditorialEmailShell({
   documentTitle,
   heading,
   subheadline,
+  preserveHeadingCase = false,
+  preserveSubheadlineCase = false,
+  metaLines,
   introHtml,
   ctaLabel,
   ctaUrl,
@@ -279,6 +279,9 @@ export function renderEditorialEmailShell({
   documentTitle: string
   heading: string
   subheadline?: string
+  preserveHeadingCase?: boolean
+  preserveSubheadlineCase?: boolean
+  metaLines?: string[]
   introHtml?: string
   ctaLabel?: string
   ctaUrl?: string
@@ -286,6 +289,12 @@ export function renderEditorialEmailShell({
   supportEmail?: string
 }): string {
   const year = new Date().getUTCFullYear()
+  const headingStyle = preserveHeadingCase
+    ? "margin-top:20px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:26px;font-weight:300;letter-spacing:0.01em;color:#0A0A0A;"
+    : "margin-top:18px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;letter-spacing:0.05em;text-transform:uppercase;color:#111111;"
+  const subheadlineStyle = preserveSubheadlineCase
+    ? "margin-top:6px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;color:#767676;"
+    : "margin-top:6px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#767676;"
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -305,19 +314,26 @@ export function renderEditorialEmailShell({
               <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;letter-spacing:0.38em;text-transform:uppercase;color:#0A0A0A;font-weight:500;">
                 ILLUSION
               </div>
-              <div style="margin-top:18px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;letter-spacing:0.05em;text-transform:uppercase;color:#111111;">
+              <div style="${headingStyle}">
                 ${escapeHtml(heading)}
               </div>
               ${
                 subheadline
-                  ? `<div style="margin-top:6px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#767676;">
+                  ? `<div style="${subheadlineStyle}">
                       ${escapeHtml(subheadline)}
                     </div>`
                   : ""
               }
               ${
+                metaLines && metaLines.length > 0
+                  ? `<div style="margin-top:14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.7;color:#111111;">
+                      ${metaLines.map((line) => escapeHtml(line)).join("<br />")}
+                    </div>`
+                  : ""
+              }
+              ${
                 introHtml
-                  ? `<p style="margin:18px auto 0 auto;max-width:480px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.65;color:#333333;">
+                  ? `<p style="margin:16px auto 0 auto;max-width:480px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.65;color:#333333;">
                       ${introHtml}
                     </p>`
                   : ""

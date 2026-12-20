@@ -49,7 +49,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
 
   return (
     <Table.Row
-      className="w-full bg-transparent border-b border-[#0A0A0A]/10 hover:bg-transparent"
+      className="w-full !bg-transparent hover:!bg-transparent active:!bg-transparent focus:!bg-transparent transition-none border-b border-[#0A0A0A]/10"
       data-testid="product-row"
     >
       <Table.Cell

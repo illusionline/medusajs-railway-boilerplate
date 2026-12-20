@@ -9,24 +9,30 @@ type ShippingDetailsProps = {
 }
 
 const ShippingDetails = ({ order }: ShippingDetailsProps) => {
+  const primaryShippingMethod =
+    order.shipping_methods?.at(-1) || order.shipping_methods?.[0]
+
   return (
     <div>
-      <Heading level="h2" className="flex flex-row text-3xl-regular my-6">
+      <Heading
+        level="h2"
+        className="flex flex-row font-display text-3xl font-light text-[#0A0A0A] my-6"
+      >
         Delivery
       </Heading>
-      <div className="flex items-start gap-x-8">
+      <div className="grid grid-cols-1 gap-y-5 sm:grid-cols-3 sm:gap-x-6 w-full">
         <div
-          className="flex flex-col w-1/3"
+          className="flex flex-col min-w-0 break-words"
           data-testid="shipping-address-summary"
         >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">
+          <Text className="txt-medium-plus !font-semibold !text-[#0A0A0A] mb-1">
             Shipping Address
           </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
+          <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
             {order.shipping_address?.first_name}{" "}
             {order.shipping_address?.last_name}
           </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
+          <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
             {[
               order.shipping_address?.address_1,
               order.shipping_address?.address_2,
@@ -34,39 +40,53 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
               .filter(Boolean)
               .join(", ")}
           </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.postal_code},{" "}
-            {order.shipping_address?.city}
+          <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
+            {[order.shipping_address?.postal_code, order.shipping_address?.city]
+              .filter(Boolean)
+              .join(", ")}
           </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
+          <Text className="txt-medium !font-normal text-ui-fg-subtle">
             {order.shipping_address?.country_code?.toUpperCase()}
           </Text>
         </div>
 
         <div
-          className="flex flex-col w-1/3 "
+          className="flex flex-col min-w-0 break-words [&_a]:!no-underline [&_a]:!text-inherit"
           data-testid="shipping-contact-summary"
         >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Contact</Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.phone}
+          <Text className="txt-medium-plus !font-semibold !text-[#0A0A0A] mb-1">
+            Contact
           </Text>
-          <Text className="txt-medium text-ui-fg-subtle">{order.email}</Text>
+          {order.shipping_address?.phone && (
+            <Text className="txt-medium !font-normal text-ui-fg-subtle break-words no-underline text-inherit">
+              {order.shipping_address.phone}
+            </Text>
+          )}
+          <Text className="txt-medium !font-normal text-ui-fg-subtle break-all [overflow-wrap:anywhere] no-underline text-inherit">
+            {order.email}
+          </Text>
         </div>
 
         <div
-          className="flex flex-col w-1/3"
+          className="flex flex-col min-w-0 break-words"
           data-testid="shipping-method-summary"
         >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Method</Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {(order as any).shipping_methods[0]?.name} (
-            {convertToLocale({
-              amount: order.shipping_methods?.[0].total ?? 0,
-              currency_code: order.currency_code,
-            })}
-            )
+          <Text className="txt-medium-plus !font-semibold !text-[#0A0A0A] mb-1">
+            Method
           </Text>
+          {primaryShippingMethod && (
+            <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
+              {primaryShippingMethod.name} (
+              {convertToLocale({
+                amount:
+                  primaryShippingMethod.total ??
+                  primaryShippingMethod.amount ??
+                  0,
+                currency_code: order.currency_code,
+              })}
+              )
+            </Text>
+          )}
         </div>
       </div>
       <Divider className="mt-8" />

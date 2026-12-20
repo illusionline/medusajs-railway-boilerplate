@@ -20,6 +20,8 @@ import {
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows"
 
+import { ensureIllusionOrderNumberSequence } from "./illusion-order-number"
+
 export const UAE_ISO2 = "ae"
 export const GCC_ISO2_LIST = ["sa", "kw", "qa", "bh", "om"] as const
 
@@ -88,6 +90,20 @@ export async function ensureWorldwideAedShippingSetup(
   const regionModuleService = container.resolve(Modules.REGION)
   const paymentModuleService = container.resolve(Modules.PAYMENT)
   const fulfillmentModuleService = container.resolve(Modules.FULFILLMENT)
+
+  try {
+    const seqInfo = await ensureIllusionOrderNumberSequence()
+    if (seqInfo) {
+      logger.info(
+        `[Worldwide Shipping Setup] Verified ILLUSION 8-digit order sequence (next order number: ${seqInfo.nextOrderNumber}).`
+      )
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    logger.warn(
+      `[Worldwide Shipping Setup] Could not verify ILLUSION order sequence trigger: ${msg}`
+    )
+  }
 
   // ---------------------------------------------------------------------------
   // 1. Ensure Store, Default Sales Channel & AED Supported Currency

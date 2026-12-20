@@ -74,6 +74,136 @@ const ensurePublishableKey = async () => {
   }
 };
 
+const ensureIllusionOrderNumberTrigger = async () => {
+  if (!process.env.DATABASE_URL) {
+    console.log(
+      "DATABASE_URL not set, skipping ILLUSION 8-digit order number trigger setup.",
+    );
+    return;
+  }
+
+  const seqClient = new Client({
+    connectionString: process.env.DATABASE_URL,
+  });
+
+  const triggerSql = `
+    CREATE SEQUENCE IF NOT EXISTS illusion_order_number_seq
+      START WITH 1238
+      INCREMENT BY 1
+      MINVALUE 1238
+      NO MAXVALUE
+      CACHE 1;
+
+    CREATE OR REPLACE FUNCTION assign_illusion_order_number()
+    RETURNS TRIGGER
+    LANGUAGE plpgsql
+    AS $$
+    DECLARE
+      base_meta jsonb;
+      existing_num text;
+      old_num text;
+      seq_val bigint;
+      seq_middle text;
+    BEGIN
+      IF NEW.metadata IS NULL OR jsonb_typeof(NEW.metadata) <> 'object' THEN
+        base_meta := '{}'::jsonb;
+      ELSE
+        base_meta := NEW.metadata;
+      END IF;
+
+      existing_num := NULLIF(BTRIM(COALESCE(base_meta->>'illusion_order_number', '')), '');
+
+      IF TG_OP = 'INSERT' THEN
+        IF existing_num IS NULL THEN
+          seq_val := nextval('illusion_order_number_seq');
+          seq_middle := CASE
+            WHEN seq_val < 10000 THEN LPAD(seq_val::text, 4, '0')
+            ELSE seq_val::text
+          END;
+          NEW.metadata := base_meta || jsonb_build_object(
+            'illusion_order_number',
+            '29' || seq_middle || '21'
+          );
+        END IF;
+        RETURN NEW;
+      END IF;
+
+      IF TG_OP = 'UPDATE' THEN
+        IF existing_num IS NULL
+           AND OLD.metadata IS NOT NULL
+           AND jsonb_typeof(OLD.metadata) = 'object' THEN
+          old_num := NULLIF(BTRIM(COALESCE(OLD.metadata->>'illusion_order_number', '')), '');
+          IF old_num IS NOT NULL THEN
+            NEW.metadata := base_meta || jsonb_build_object(
+              'illusion_order_number',
+              old_num
+            );
+          END IF;
+        END IF;
+        RETURN NEW;
+      END IF;
+
+      RETURN NEW;
+    END;
+    $$;
+
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE c.relname = 'order'
+          AND c.relkind = 'r'
+          AND n.nspname = current_schema()
+      ) THEN
+        IF NOT EXISTS (
+          SELECT 1
+          FROM pg_trigger t
+          JOIN pg_class c ON c.oid = t.tgrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE t.tgname = 'trg_assign_illusion_order_number'
+            AND c.relname = 'order'
+            AND n.nspname = current_schema()
+        ) THEN
+          CREATE TRIGGER trg_assign_illusion_order_number
+          BEFORE INSERT OR UPDATE OF metadata ON "order"
+          FOR EACH ROW
+          EXECUTE FUNCTION assign_illusion_order_number();
+        END IF;
+      END IF;
+    END
+    $$;
+  `;
+
+  try {
+    await seqClient.connect();
+    await seqClient.query(triggerSql);
+    const { rows } = await seqClient.query(
+      "SELECT last_value, is_called FROM illusion_order_number_seq;",
+    );
+    const row = rows[0] || {};
+    const lastVal = Number(row.last_value || 1238);
+    const isCalled = Boolean(row.is_called);
+    const nextCounter = isCalled ? lastVal + 1 : lastVal;
+    const padded =
+      nextCounter < 10000
+        ? String(nextCounter).padStart(4, "0")
+        : String(nextCounter);
+    console.log(
+      `[illusion-order-seq] Sequence & BEFORE INSERT trigger active on "order" (is_called=${isCalled}, last_value=${lastVal} -> next order will receive 29${padded}21).`,
+    );
+  } catch (error) {
+    console.error(
+      "Failed to ensure ILLUSION 8-digit order number trigger:",
+      error,
+    );
+    process.exit(1);
+  } finally {
+    await seqClient.end();
+  }
+};
+
 const start = async () => {
   console.log("Starting Railway initialization...");
 
@@ -99,6 +229,8 @@ const start = async () => {
     console.error("Failed to run migrations:", error);
     process.exit(1);
   }
+
+  await ensureIllusionOrderNumberTrigger();
 
   const isSeeded = await checkIfSeeded();
   if (!isSeeded) {

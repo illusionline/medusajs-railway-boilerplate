@@ -16,8 +16,11 @@ const Items = ({ order }: ItemsProps) => {
   return (
     <div className="flex flex-col">
       <Divider className="!mb-0" />
-      <Table>
-        <Table.Body data-testid="products-table">
+      <Table className="!bg-transparent">
+        <Table.Body
+          data-testid="products-table"
+          className="!bg-transparent [&_tr]:!bg-transparent [&_tr:hover]:!bg-transparent [&_tr:active]:!bg-transparent"
+        >
           {items?.length
             ? items
                 .sort((a, b) => {

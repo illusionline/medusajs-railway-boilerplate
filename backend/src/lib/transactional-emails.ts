@@ -347,13 +347,17 @@ export async function sendInternalNewOrderAlertEmail(
     .join("")
 
   const bodyRowsHtml = `
-    <tr>
-      <td style="padding:26px 36px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#111111;background:#FAFAFA;border:1px solid #E5E5E5;padding:16px 18px;">
-          <tr>
-            <td style="color:#767676;width:36%;">Client:</td>
-            <td><strong>${escapeHtml(customerName)}</strong></td>
-          </tr>
+      <tr>
+        <td style="padding:26px 36px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#111111;background:#FAFAFA;border:1px solid #E5E5E5;padding:16px 18px;">
+            <tr>
+              <td style="color:#767676;width:36%;">Order Number:</td>
+              <td><strong>${escapeHtml(displayId)}</strong></td>
+            </tr>
+            <tr>
+              <td style="color:#767676;width:36%;">Client:</td>
+              <td><strong>${escapeHtml(customerName)}</strong></td>
+            </tr>
           <tr>
             <td style="color:#767676;">Email:</td>
             <td><a href="mailto:${escapeHtml(
@@ -413,11 +417,11 @@ export async function sendInternalNewOrderAlertEmail(
     </tr>
   `
 
-  const subject = `[NEW ORDER #${displayId}] ${customerName} — AED ${formattedTotalAmountOnly} (${countryCode})`
+  const subject = `[NEW ORDER ${displayId}] ${customerName} — AED ${formattedTotalAmountOnly} (${countryCode})`
 
   const html = renderEditorialEmailShell({
     documentTitle: subject,
-    heading: `New Order #${displayId}`,
+    heading: `New Order ${displayId}`,
     subheadline: `${orderDateFormatted} · ${countryCode} · ${formattedTotal}`,
     introHtml: `A new Ready-to-Wear order has been placed by <strong>${escapeHtml(
       customerName
@@ -430,6 +434,7 @@ export async function sendInternalNewOrderAlertEmail(
 
   const text = [
     subject,
+    `Order Number: ${displayId}`,
     `Date: ${orderDateFormatted}`,
     `Order ID: ${order.id}`,
     `Medusa Admin Link: ${adminOrderUrl}`,
@@ -844,12 +849,12 @@ export async function sendShipmentDispatchedEmail(
     </tr>
   `
 
-  const subject = `Your ILLUSION Order #${displayId} Has Been Dispatched`
+  const subject = `Your ILLUSION Order ${displayId} Has Been Dispatched`
 
   const html = renderEditorialEmailShell({
     documentTitle: subject,
-    heading: `Order #${displayId} Dispatched`,
-    subheadline: `Dispatched ${shippedDateFormatted}`,
+    heading: `Order ${displayId} Dispatched`,
+    subheadline: `Order Number: ${displayId} · Dispatched ${shippedDateFormatted}`,
     introHtml:
       "Your ILLUSION order has passed final quality inspection and is now in transit with our courier partner.",
     ctaLabel: primaryTrackingUrl ? "Track Shipment" : "View Order Online",
@@ -859,7 +864,8 @@ export async function sendShipmentDispatchedEmail(
   })
 
   const text = [
-    `ILLUSION — ORDER #${displayId} DISPATCHED`,
+    `ILLUSION — ORDER ${displayId} DISPATCHED`,
+    `Order Number: ${displayId}`,
     `Dispatch Date: ${shippedDateFormatted}`,
     `Courier Service: ${shippingMethodName}`,
     ...(trackingEntries.length > 0
@@ -1173,15 +1179,15 @@ export async function sendOrderCanceledEmail(
     </tr>
   `
 
-  const subject = `Your ILLUSION Order #${displayId} Has Been Canceled`
+  const subject = `Your ILLUSION Order ${displayId} Has Been Canceled`
 
   const html = renderEditorialEmailShell({
     documentTitle: subject,
-    heading: `Order #${displayId} Canceled`,
-    subheadline: `${canceledDateFormatted} · Reference ${order.id}`,
-    introHtml: `This email confirms that your ILLUSION order #${escapeHtml(
+    heading: `Order ${displayId} Canceled`,
+    subheadline: `Order Number: ${displayId} · ${canceledDateFormatted}`,
+    introHtml: `This email confirms that your ILLUSION order <strong>${escapeHtml(
       displayId
-    )} has been canceled.`,
+    )}</strong> has been canceled.`,
     ctaLabel: "Explore Ready-to-Wear",
     ctaUrl: `${env.storefrontUrl}/ae/store`,
     bodyRowsHtml,
@@ -1189,7 +1195,8 @@ export async function sendOrderCanceledEmail(
   })
 
   const text = [
-    `ILLUSION — ORDER #${displayId} CANCELED`,
+    `ILLUSION — ORDER ${displayId} CANCELED`,
+    `Order Number: ${displayId}`,
     `Date: ${canceledDateFormatted}`,
     `Order Reference: ${order.id}`,
     "",

@@ -11,13 +11,16 @@ import {
   formatAddressLines,
   formatAED,
   formatEditorialDate,
-  formatOrderDisplayId,
   formatUtcTimestamp,
   renderEditorialEmailShell,
   resolveEmailEnv,
   sendGmailSmtpMail,
   toSafeNumber,
 } from "./gmail-smtp"
+import {
+  getIllusionOrderNumber,
+  resolveOrderCustomerFirstName,
+} from "./illusion-order-number"
 
 export type SendOrderConfirmationResult = {
   skipped: boolean
@@ -44,6 +47,7 @@ type OrderLineItem = {
 type OrderGraphRecord = {
   id: string
   display_id?: number | string | null
+  custom_display_id?: string | null
   email?: string | null
   created_at?: string | Date | null
   currency_code?: string | null
@@ -56,6 +60,9 @@ type OrderGraphRecord = {
   tax_total?: unknown
   metadata?: Record<string, unknown> | null
   items?: OrderLineItem[] | null
+  customer?: {
+    first_name?: string | null
+  } | null
   shipping_address?: EmailAddressRecord | null
   billing_address?: EmailAddressRecord | null
   shipping_methods?: Array<{
@@ -168,6 +175,7 @@ export async function sendOrderConfirmationEmail(
     fields: [
       "id",
       "display_id",
+      "custom_display_id",
       "email",
       "created_at",
       "currency_code",
@@ -180,6 +188,7 @@ export async function sendOrderConfirmationEmail(
       "tax_total",
       "metadata",
       "items.*",
+      "customer.first_name",
       "shipping_address.*",
       "billing_address.*",
       "shipping_methods.*",
@@ -219,7 +228,11 @@ export async function sendOrderConfirmationEmail(
     }
   }
 
-  const displayId = formatOrderDisplayId(order)
+  const illusionOrderNumber = getIllusionOrderNumber(order)
+  const customerFirstName = resolveOrderCustomerFirstName(order)
+  const greetingHeading = customerFirstName
+    ? `Thank you, ${customerFirstName}!`
+    : "Thank you!"
   const orderConfirmedUrl = `${env.storefrontUrl}/ae/order/${encodeURIComponent(
     order.id
   )}/confirmed`
@@ -477,10 +490,18 @@ export async function sendOrderConfirmationEmail(
     </tr>
   `
 
+  const emailSubject = `ILLUSION — Order Confirmation (${illusionOrderNumber})`
+
   const html = renderEditorialEmailShell({
-    documentTitle: `ILLUSION — Order Confirmation #${displayId}`,
-    heading: `Order Confirmation #${displayId}`,
-    subheadline: `${orderDateFormatted} · Reference ${order.id}`,
+    documentTitle: emailSubject,
+    heading: greetingHeading,
+    subheadline: "Your order has been received.",
+    preserveHeadingCase: true,
+    preserveSubheadlineCase: true,
+    metaLines: [
+      `Order Number: ${illusionOrderNumber}`,
+      `Order Date: ${orderDateFormatted}`,
+    ],
     introHtml:
       "Thank you for shopping with ILLUSION. Your order has been confirmed and settled in United Arab Emirates Dirhams (AED).",
     ctaLabel: "View Order Online",
@@ -499,9 +520,12 @@ export async function sendOrderConfirmationEmail(
     .join("\n")
 
   const text = [
-    `ILLUSION — ORDER CONFIRMATION #${displayId}`,
+    `ILLUSION — ORDER CONFIRMATION`,
+    greetingHeading,
+    `Your order has been received.`,
+    "",
+    `Order Number: ${illusionOrderNumber}`,
     `Order Date: ${orderDateFormatted}`,
-    `Order Reference: ${order.id}`,
     `View Order Online: ${orderConfirmedUrl}`,
     "",
     "SELECTED PIECES",
@@ -545,7 +569,7 @@ export async function sendOrderConfirmationEmail(
 
   const dispatched = await sendGmailSmtpMail({
     to: recipientEmail,
-    subject: `ILLUSION — Order Confirmation #${displayId}`,
+    subject: emailSubject,
     text,
     html,
   })

@@ -11,29 +11,40 @@ type CartTotalsProps = {
     currency_code: string
     item_subtotal?: number | null
     shipping_subtotal?: number | null
+    shipping_total?: number | null
     discount_subtotal?: number | null
+    discount_total?: number | null
   }
   isCheckout?: boolean
+  isOrderConfirmation?: boolean
 }
 
 const CartTotals: React.FC<CartTotalsProps> = ({
   totals,
   isCheckout = false,
+  isOrderConfirmation = false,
 }) => {
-  const { displayCurrency, formatPrice } = useDisplayCurrency()
+  const { displayCurrency, formatPrice, formatAED } = useDisplayCurrency()
   const {
     total,
+    subtotal,
     tax_total,
     item_subtotal,
     shipping_subtotal,
+    shipping_total,
     discount_subtotal,
+    discount_total,
   } = totals
 
   const safeTotal = total ?? 0
-  const safeSubtotal = item_subtotal ?? 0
-  const safeShipping = shipping_subtotal ?? 0
-  const safeDiscount = discount_subtotal ?? 0
+  const safeSubtotal = item_subtotal ?? subtotal ?? 0
+  const safeShipping = shipping_subtotal ?? shipping_total ?? 0
+  const safeDiscount = discount_subtotal ?? discount_total ?? 0
   const safeTax = tax_total ?? 0
+
+  const renderAmount = (amt: number) =>
+    isOrderConfirmation ? formatAED(amt) : formatPrice(amt)
+  const resolvedTotalCurrency = isOrderConfirmation ? "AED" : displayCurrency
 
   return (
     <div>
@@ -41,13 +52,13 @@ const CartTotals: React.FC<CartTotalsProps> = ({
         <div className="flex items-center justify-between">
           <span>Subtotal (excl. shipping &amp; taxes)</span>
           <span data-testid="cart-subtotal" data-value={safeSubtotal}>
-            {formatPrice(safeSubtotal)}
+            {renderAmount(safeSubtotal)}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span>DHL Express Shipping</span>
+          <span>{isOrderConfirmation ? "Shipping" : "DHL Express Shipping"}</span>
           <span data-testid="cart-shipping" data-value={safeShipping}>
-            {safeShipping === 0 ? formatPrice(0) : formatPrice(safeShipping)}
+            {safeShipping === 0 ? renderAmount(0) : renderAmount(safeShipping)}
           </span>
         </div>
         {!!safeDiscount && (
@@ -58,14 +69,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({
               data-testid="cart-discount"
               data-value={safeDiscount}
             >
-              - {formatPrice(safeDiscount)}
+              - {renderAmount(safeDiscount)}
             </span>
           </div>
         )}
         <div className="flex justify-between">
           <span className="flex gap-x-1 items-center">Taxes</span>
           <span data-testid="cart-taxes" data-value={safeTax}>
-            {safeTax === 0 ? formatPrice(0) : formatPrice(safeTax)}
+            {safeTax === 0 ? renderAmount(0) : renderAmount(safeTax)}
           </span>
         </div>
       </div>
@@ -74,14 +85,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({
 
       <div className="flex items-baseline justify-between text-[#0A0A0A]">
         <span className="text-xs uppercase tracking-[0.2em]">
-          Total ({displayCurrency})
+          Total ({resolvedTotalCurrency})
         </span>
         <span
           className="font-display text-2xl text-[#0A0A0A]"
           data-testid="cart-total"
           data-value={safeTotal}
         >
-          {formatPrice(safeTotal)}
+          {renderAmount(safeTotal)}
         </span>
       </div>
 

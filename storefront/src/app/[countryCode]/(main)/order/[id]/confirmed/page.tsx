@@ -6,9 +6,16 @@ import { notFound } from "next/navigation"
 type Props = {
   params: Promise<{ id: string }>
 }
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   title: "Order Confirmed",
-  description: "You purchase was successful",
+  description: "Your ILLUSION order has been received.",
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
 }
 
 export default async function OrderConfirmedPage(props: Props) {

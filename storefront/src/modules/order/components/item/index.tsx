@@ -15,7 +15,7 @@ type ItemProps = {
 const Item = ({ item, currencyCode }: ItemProps) => {
   return (
     <Table.Row
-      className="w-full bg-transparent border-b border-[#0A0A0A]/10"
+      className="w-full !bg-transparent hover:!bg-transparent active:!bg-transparent focus:!bg-transparent transition-none border-b border-[#0A0A0A]/10"
       data-testid="product-row"
     >
       <Table.Cell className="!pl-0 py-4 pr-4 w-24 align-top">
@@ -29,7 +29,7 @@ const Item = ({ item, currencyCode }: ItemProps) => {
           className="font-display text-lg text-[#0A0A0A]"
           data-testid="product-name"
         >
-          {item.product_title}
+          {item.product_title || item.title}
         </Text>
         <LineItemOptions variant={item.variant} data-testid="product-variant" />
         <LineItemMeasurements

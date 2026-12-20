@@ -1,5 +1,6 @@
 import { Container } from "@medusajs/ui"
 
+import { getIllusionOrderNumber } from "@lib/util/illusion-order-number"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
@@ -75,6 +76,9 @@ const Overview = ({ customer, orders }: OverviewProps) => {
               >
                 {orders && orders.length > 0 ? (
                   orders.slice(0, 5).map((order) => {
+                    const illusionOrderNumber = getIllusionOrderNumber(
+                      order as any
+                    )
                     return (
                       <li
                         key={order.id}
@@ -98,9 +102,9 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                               </span>
                               <span
                                 data-testid="order-id"
-                                data-value={order.display_id}
+                                data-value={illusionOrderNumber}
                               >
-                                #{order.display_id}
+                                {illusionOrderNumber}
                               </span>
                               <span data-testid="order-amount">
                                 {convertToLocale({
@@ -114,7 +118,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                               data-testid="open-order-button"
                             >
                               <span className="sr-only">
-                                Go to order #{order.display_id}
+                                Go to order {illusionOrderNumber}
                               </span>
                               <ChevronDown className="-rotate-90" />
                             </button>

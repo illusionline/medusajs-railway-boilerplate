@@ -1,6 +1,7 @@
 import { Button } from "@medusajs/ui"
 import { useMemo } from "react"
 
+import { getIllusionOrderNumber } from "@lib/util/illusion-order-number"
 import Thumbnail from "@modules/products/components/thumbnail"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
@@ -23,10 +24,12 @@ const OrderCard = ({ order }: OrderCardProps) => {
     return order.items?.length ?? 0
   }, [order])
 
+  const illusionOrderNumber = getIllusionOrderNumber(order as any)
+
   return (
     <div className="bg-white flex flex-col" data-testid="order-card">
       <div className="uppercase text-large-semi mb-1">
-        #<span data-testid="order-display-id">{order.display_id}</span>
+        <span data-testid="order-display-id">{illusionOrderNumber}</span>
       </div>
       <div className="flex items-center divide-x divide-gray-200 text-small-regular text-ui-fg-base">
         <span className="pr-2" data-testid="order-created-at">
