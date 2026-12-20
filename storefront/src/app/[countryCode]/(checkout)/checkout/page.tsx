@@ -10,6 +10,11 @@ export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Checkout",
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
 }
 
 export default async function Checkout() {

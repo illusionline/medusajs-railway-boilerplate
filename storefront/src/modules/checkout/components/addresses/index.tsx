@@ -76,7 +76,7 @@ const Addresses = ({
     <div className="bg-white">
       <div className="flex flex-row items-center justify-between mb-6">
         <h2 className="flex flex-row items-center gap-x-2 font-display text-xl text-[#0A0A0A]">
-          Shipping Address
+          Address
           {!isOpen && <CheckCircleSolid />}
         </h2>
         {!isOpen && cart?.shipping_address && (
@@ -134,14 +134,14 @@ const Addresses = ({
                   className="flex flex-col min-w-0 break-words"
                   data-testid="shipping-address-summary"
                 >
-                  <Text className="txt-medium-plus text-ui-fg-base mb-1">
+                  <Text className="txt-medium-plus !font-semibold !text-[#0A0A0A] mb-1">
                     Shipping Address
                   </Text>
-                  <Text className="txt-medium text-ui-fg-subtle break-words">
+                  <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                     {cart.shipping_address.first_name}{" "}
                     {cart.shipping_address.last_name}
                   </Text>
-                  <Text className="txt-medium text-ui-fg-subtle break-words">
+                  <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                     {[
                       cart.shipping_address.address_1,
                       cart.shipping_address.address_2,
@@ -149,26 +149,26 @@ const Addresses = ({
                       .filter(Boolean)
                       .join(", ")}
                   </Text>
-                  <Text className="txt-medium text-ui-fg-subtle break-words">
+                  <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                     {cart.shipping_address.postal_code},{" "}
                     {cart.shipping_address.city}
                   </Text>
-                  <Text className="txt-medium text-ui-fg-subtle">
+                  <Text className="txt-medium !font-normal text-ui-fg-subtle">
                     {cart.shipping_address.country_code?.toUpperCase()}
                   </Text>
                 </div>
 
                 <div
-                  className="flex flex-col min-w-0 break-words"
+                  className="flex flex-col min-w-0 break-words [&_a]:!no-underline [&_a]:!text-inherit"
                   data-testid="shipping-contact-summary"
                 >
-                  <Text className="txt-medium-plus text-ui-fg-base mb-1">
+                  <Text className="txt-medium-plus !font-semibold !text-[#0A0A0A] mb-1">
                     Contact
                   </Text>
-                  <Text className="txt-medium text-ui-fg-subtle break-words">
+                  <Text className="txt-medium !font-normal text-ui-fg-subtle break-words no-underline">
                     {cart.shipping_address.phone}
                   </Text>
-                  <Text className="txt-medium text-ui-fg-subtle break-all [overflow-wrap:anywhere]">
+                  <Text className="txt-medium !font-normal text-ui-fg-subtle break-all [overflow-wrap:anywhere] no-underline">
                     {cart.email}
                   </Text>
                 </div>
@@ -177,21 +177,21 @@ const Addresses = ({
                   className="flex flex-col min-w-0 break-words"
                   data-testid="billing-address-summary"
                 >
-                  <Text className="txt-medium-plus text-ui-fg-base mb-1">
+                  <Text className="txt-medium-plus !font-semibold !text-[#0A0A0A] mb-1">
                     Billing Address
                   </Text>
 
                   {sameAsBilling ? (
-                    <Text className="txt-medium text-ui-fg-subtle break-words">
+                    <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                       Billing and delivery address are the same.
                     </Text>
                   ) : (
                     <>
-                      <Text className="txt-medium text-ui-fg-subtle break-words">
+                      <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                         {cart.billing_address?.first_name}{" "}
                         {cart.billing_address?.last_name}
                       </Text>
-                      <Text className="txt-medium text-ui-fg-subtle break-words">
+                      <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                         {[
                           cart.billing_address?.address_1,
                           cart.billing_address?.address_2,
@@ -199,11 +199,11 @@ const Addresses = ({
                           .filter(Boolean)
                           .join(", ")}
                       </Text>
-                      <Text className="txt-medium text-ui-fg-subtle break-words">
+                      <Text className="txt-medium !font-normal text-ui-fg-subtle break-words">
                         {cart.billing_address?.postal_code},{" "}
                         {cart.billing_address?.city}
                       </Text>
-                      <Text className="txt-medium text-ui-fg-subtle">
+                      <Text className="txt-medium !font-normal text-ui-fg-subtle">
                         {cart.billing_address?.country_code?.toUpperCase()}
                       </Text>
                     </>

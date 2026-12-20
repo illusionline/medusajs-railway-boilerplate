@@ -5,7 +5,6 @@ import { useDisplayCurrency } from "@lib/context/display-currency-context"
 import {
   initiatePaymentSession,
   placeOrder,
-  prepareNgeniusCheckoutRedirect,
   recordCheckoutPolicyConfirmation,
 } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -123,7 +122,7 @@ const NgeniusPaymentButton = ({
   const router = useRouter()
   const countryCode = (params?.countryCode as string) || "ae"
 
-  // Reset button state & refresh RSC cart props when returning from N-Genius via browser Back (including Safari/Chrome bfcache)
+  // Reset button state & refresh RSC cart props ONLY when returning from N-Genius via browser Back (including Safari/Chrome bfcache)
   useEffect(() => {
     setSubmitting(false)
     setErrorMessage(null)
@@ -155,15 +154,37 @@ const NgeniusPaymentButton = ({
     setErrorMessage(null)
 
     try {
-      const { paymentUrl } = await prepareNgeniusCheckoutRedirect({
-        countryCode,
-        providerId,
-        bespokeConfirmed,
-        displayCurrencyViewed: displayCurrency,
-        appliedFxRate: appliedRate,
+      const response = await fetch("/api/ngenius/prepare", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({
+          countryCode,
+          providerId,
+          bespokeConfirmed,
+          displayCurrencyViewed: displayCurrency,
+          appliedFxRate: appliedRate,
+        }),
       })
 
-      window.location.assign(paymentUrl)
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        paymentUrl?: string
+        error?: string
+      } | null
+
+      if (!response.ok || !payload?.ok || !payload?.paymentUrl) {
+        throw new Error(
+          payload?.error ||
+            "Unable to connect to Network International Hosted Payment Page. Please try again."
+        )
+      }
+
+      // Stay locked in disabled REDIRECTING... state while browser navigates cross-origin to N-Genius
+      window.location.assign(payload.paymentUrl)
     } catch (err: any) {
       setErrorMessage(
         err?.message ||
@@ -189,7 +210,7 @@ const NgeniusPaymentButton = ({
             : "bg-[#000000] text-white hover:bg-[#1A1A1A]"
         )}
       >
-        {submitting ? "PROCESSING..." : "PAY NOW"}
+        {submitting ? "REDIRECTING..." : "PAY NOW"}
       </button>
       <ErrorMessage
         error={errorMessage}
