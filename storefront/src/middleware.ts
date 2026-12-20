@@ -76,14 +76,6 @@ async function getCountryCode(
   try {
     let countryCode: string | undefined
 
-    const geoCountryCode = (
-      request.headers.get("x-vercel-ip-country") ||
-      request.headers.get("cf-ipcountry") ||
-      request.headers.get("x-country-code")
-    )
-      ?.trim()
-      .toLowerCase()
-
     const urlCountryCode = request.nextUrl.pathname
       .split("/")[1]
       ?.trim()
@@ -91,8 +83,6 @@ async function getCountryCode(
 
     if (urlCountryCode && regionMap.has(urlCountryCode)) {
       countryCode = urlCountryCode
-    } else if (geoCountryCode && regionMap.has(geoCountryCode)) {
-      countryCode = geoCountryCode
     } else if (
       CONFIGURED_DEFAULT_REGION &&
       regionMap.has(CONFIGURED_DEFAULT_REGION)

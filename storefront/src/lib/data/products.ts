@@ -86,11 +86,11 @@ export const listProducts = async ({
 }
 
 /**
- * This will fetch 100 products to the Next.js cache and sort them based on the sortBy parameter.
- * It will then return the paginated products based on the page and limit parameters.
+ * Fetches all matching published products across paginated 100-item batches,
+ * sorts them accurately by `sortBy`, and returns the requested page slice.
  */
 export const listProductsWithSort = async ({
-  page = 0,
+  page = 1,
   queryParams,
   sortBy = "created_at",
   countryCode,
@@ -105,30 +105,60 @@ export const listProductsWithSort = async ({
   queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
 }> => {
   const limit = queryParams?.limit || 12
+  const batchSize = 100
+  const maxBatches = 10
 
-  const {
-    response: { products, count },
-  } = await listProducts({
-    pageParam: 0,
-    queryParams: {
-      ...queryParams,
-      limit: 100,
-    },
-    countryCode,
-  })
+  const allProducts: HttpTypes.StoreProduct[] = []
+  const seenIds = new Set<string>()
+  let totalCount = 0
 
-  const sortedProducts = sortProducts(products, sortBy)
+  for (let batchPage = 1; batchPage <= maxBatches; batchPage++) {
+    const {
+      response: { products, count },
+      nextPage: hasMore,
+    } = await listProducts({
+      pageParam: batchPage,
+      queryParams: {
+        ...queryParams,
+        limit: batchSize,
+      },
+      countryCode,
+    })
 
-  const pageParam = (page - 1) * limit
+    if (batchPage === 1) {
+      totalCount = count
+    }
 
-  const nextPage = count > pageParam + limit ? pageParam + limit : null
+    for (const prod of products) {
+      if (prod?.id && !seenIds.has(prod.id)) {
+        seenIds.add(prod.id)
+        allProducts.push(prod)
+      }
+    }
 
-  const paginatedProducts = sortedProducts.slice(pageParam, pageParam + limit)
+    if (!hasMore || products.length < batchSize || allProducts.length >= count) {
+      break
+    }
+  }
+
+  const effectiveCount = Math.max(totalCount, allProducts.length)
+  const sortedProducts = sortProducts(allProducts, sortBy)
+
+  const normalizedPage = Math.max(1, page)
+  const pageOffset = (normalizedPage - 1) * limit
+
+  const nextPage =
+    effectiveCount > pageOffset + limit ? pageOffset + limit : null
+
+  const paginatedProducts = sortedProducts.slice(
+    pageOffset,
+    pageOffset + limit
+  )
 
   return {
     response: {
       products: paginatedProducts,
-      count,
+      count: effectiveCount,
     },
     nextPage,
     queryParams,

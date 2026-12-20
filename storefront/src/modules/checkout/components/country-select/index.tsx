@@ -1,9 +1,9 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from "react"
 
+import { HttpTypes } from "@medusajs/types"
 import NativeSelect, {
   NativeSelectProps,
 } from "@modules/common/components/native-select"
-import { HttpTypes } from "@medusajs/types"
 
 const CountrySelect = forwardRef<
   HTMLSelectElement,
@@ -19,14 +19,17 @@ const CountrySelect = forwardRef<
   )
 
   const countryOptions = useMemo(() => {
-    if (!region) {
+    if (!region?.countries) {
       return []
     }
 
-    return region.countries?.map((country) => ({
-      value: country.iso_2,
-      label: country.display_name,
-    }))
+    return [...region.countries]
+      .filter((country) => Boolean(country?.iso_2))
+      .map((country) => ({
+        value: country.iso_2!.toLowerCase(),
+        label: country.display_name || country.name || country.iso_2!.toUpperCase(),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, "en"))
   }, [region])
 
   return (
@@ -36,8 +39,8 @@ const CountrySelect = forwardRef<
       defaultValue={defaultValue}
       {...props}
     >
-      {countryOptions?.map(({ value, label }, index) => (
-        <option key={index} value={value}>
+      {countryOptions.map(({ value, label }) => (
+        <option key={value} value={value}>
           {label}
         </option>
       ))}

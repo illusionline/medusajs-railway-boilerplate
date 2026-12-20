@@ -1,6 +1,11 @@
 import { HttpTypes } from "@medusajs/types"
 import Input from "@modules/common/components/input"
-import React, { useState } from "react"
+import {
+  PREFERENCES_COOKIE_NAME,
+  PREFERENCES_COUNTRY_STORAGE_KEY,
+  parsePreferencesCookieValue,
+} from "@modules/layout/config/preferences"
+import React, { useEffect, useState } from "react"
 import CountrySelect from "../country-select"
 
 const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
@@ -11,10 +16,55 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
     "billing_address.address_2": cart?.billing_address?.address_2 || "",
     "billing_address.postal_code": cart?.billing_address?.postal_code || "",
     "billing_address.city": cart?.billing_address?.city || "",
-    "billing_address.country_code": cart?.billing_address?.country_code || "",
+    "billing_address.country_code":
+      cart?.billing_address?.country_code?.toLowerCase() ||
+      cart?.shipping_address?.country_code?.toLowerCase() ||
+      "",
     "billing_address.province": cart?.billing_address?.province || "",
     "billing_address.phone": cart?.billing_address?.phone || "",
   })
+
+  useEffect(() => {
+    if (formData["billing_address.country_code"]) return
+    const regionCodes =
+      cart?.region?.countries
+        ?.map((c) => c.iso_2?.toLowerCase())
+        .filter((c): c is string => Boolean(c)) || []
+    if (!regionCodes.length) return
+
+    let preferred = "ae"
+    try {
+      const match = document.cookie.match(
+        new RegExp(`(?:^|;\\s*)${PREFERENCES_COOKIE_NAME}=([^;]+)`)
+      )
+      const parsed = match ? parsePreferencesCookieValue(match[1]) : null
+      if (parsed?.country) {
+        preferred = parsed.country.trim().toLowerCase()
+      } else {
+        const stored = window.localStorage.getItem(
+          PREFERENCES_COUNTRY_STORAGE_KEY
+        )
+        if (stored && /^[a-zA-Z]{2}$/.test(stored.trim())) {
+          preferred = stored.trim().toLowerCase()
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const resolved = regionCodes.includes(preferred)
+      ? preferred
+      : regionCodes.includes("ae")
+      ? "ae"
+      : ""
+    if (resolved) {
+      setFormData((prev: any) =>
+        prev["billing_address.country_code"]
+          ? prev
+          : { ...prev, "billing_address.country_code": resolved }
+      )
+    }
+  }, [cart?.region, formData])
 
   const handleChange = (
     e: React.ChangeEvent<

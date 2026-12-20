@@ -3,34 +3,17 @@ import {
   NGENIUS_CHECKOUT_COOKIE,
   NgeniusCheckoutCookiePayload,
 } from "@lib/data/cookies"
+import { resolveAllowlistedStorefrontOrigin } from "@lib/util/public-origin"
 import { revalidateTag } from "next/cache"
 import { NextRequest, NextResponse } from "next/server"
 
 export const dynamic = "force-dynamic"
 
 function resolvePublicOrigin(request: NextRequest): string {
-  const envBase = process.env.NEXT_PUBLIC_BASE_URL?.trim()
-  if (
-    envBase &&
-    !envBase.includes("localhost") &&
-    !envBase.includes("0.0.0.0")
-  ) {
-    return envBase.replace(/\/+$/, "")
-  }
-
-  const forwardedHost = request.headers.get("x-forwarded-host")
-  const forwardedProto = request.headers.get("x-forwarded-proto") || "https"
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost.split(",")[0].trim()}`
-  }
-
-  const host = request.headers.get("host")
-  if (host && !host.startsWith("0.0.0.0")) {
-    const proto = host.includes("localhost") ? "http" : "https"
-    return `${proto}://${host}`
-  }
-
-  return request.nextUrl.origin
+  return resolveAllowlistedStorefrontOrigin(
+    request.headers,
+    request.nextUrl.origin
+  )
 }
 
 function parseNgeniusCookie(

@@ -1,9 +1,12 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { getLocale } from "@lib/data/locale-actions"
 import medusaError from "@lib/util/medusa-error"
+import { resolveAllowlistedStorefrontOrigin } from "@lib/util/public-origin"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
+import { headers as nextHeaders } from "next/headers"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
@@ -15,7 +18,6 @@ import {
   setNgeniusCheckoutContext,
 } from "./cookies"
 import { getRegion } from "./regions"
-import { getLocale } from "@lib/data/locale-actions"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -163,6 +165,14 @@ export async function refreshNgeniusPaymentLink(
     ...(await getAuthHeaders()),
   }
 
+  let activeStorefrontOrigin: string | undefined
+  try {
+    const reqHeaders = await nextHeaders()
+    activeStorefrontOrigin = resolveAllowlistedStorefrontOrigin(reqHeaders)
+  } catch {
+    activeStorefrontOrigin = undefined
+  }
+
   // Always read uncached cart state before minting a fresh Hosted Paypage session
   const { cart } = await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
@@ -188,6 +198,9 @@ export async function refreshNgeniusPaymentLink(
         data: {
           email: cart.email,
           billing_address: cart.billing_address,
+          ...(activeStorefrontOrigin
+            ? { storefront_origin: activeStorefrontOrigin }
+            : {}),
           force_new_link: true,
           attempt_ts: Date.now(),
         },
@@ -516,7 +529,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       company: "",
       postal_code: getTrimmed("shipping_address.postal_code"),
       city: getTrimmed("shipping_address.city"),
-      country_code: getTrimmed("shipping_address.country_code"),
+      country_code: getTrimmed("shipping_address.country_code").toLowerCase(),
       province: getTrimmed("shipping_address.province"),
       phone: getTrimmed("shipping_address.phone"),
     }
@@ -550,7 +563,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         company: "",
         postal_code: getTrimmed("billing_address.postal_code"),
         city: getTrimmed("billing_address.city"),
-        country_code: getTrimmed("billing_address.country_code"),
+        country_code: getTrimmed("billing_address.country_code").toLowerCase(),
         province: getTrimmed("billing_address.province"),
         phone: getTrimmed("billing_address.phone"),
       }
@@ -573,9 +586,15 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     return e.message
   }
 
-  redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
+  const rawCurrentRouteCountry = (
+    (formData.get("current_country_code") as string | null) || "ae"
   )
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+  const activeRouteCountryCode = rawCurrentRouteCountry || "ae"
+
+  redirect(`/${activeRouteCountryCode}/checkout?step=delivery`)
 }
 
 /**

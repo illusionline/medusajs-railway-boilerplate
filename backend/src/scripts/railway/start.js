@@ -130,6 +130,21 @@ const start = async () => {
   }
 
   await ensurePublishableKey();
+
+  try {
+    console.log(
+      "Ensuring Worldwide AED Region & 3-Tier Shipping configuration...",
+    );
+    execSync("medusa exec ./src/scripts/setup-worldwide-shipping.js", {
+      cwd: MEDUSA_SERVER_PATH,
+      stdio: "inherit",
+    });
+  } catch (error) {
+    console.error(
+      "Non-fatal warning during Worldwide AED shipping setup (continuing server startup):",
+      error.message || error,
+    );
+  }
 };
 
 start();

@@ -1,9 +1,9 @@
 "use client"
 
 import { Radio, RadioGroup } from "@headlessui/react"
+import { useDisplayCurrency } from "@lib/context/display-currency-context"
 import { setShippingMethod } from "@lib/data/cart"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
-import { convertToLocale } from "@lib/util/money"
 import { CheckCircleSolid, Loader } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Button, clx, Text } from "@medusajs/ui"
@@ -51,6 +51,15 @@ const Shipping: React.FC<ShippingProps> = ({
   cart,
   availableShippingMethods,
 }) => {
+  const { formatPrice } = useDisplayCurrency()
+  const formatShippingAmount = (rawAmount?: number | null) => {
+    const safeAmount = Number(rawAmount ?? 0)
+    if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+      return "Complimentary"
+    }
+    return formatPrice(safeAmount)
+  }
+
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(true)
 
@@ -272,15 +281,10 @@ const Shipping: React.FC<ShippingProps> = ({
                         </div>
                         <span className="justify-self-end text-ui-fg-base">
                           {option.price_type === "flat" ? (
-                            convertToLocale({
-                              amount: option.amount!,
-                              currency_code: cart?.currency_code,
-                            })
-                          ) : calculatedPricesMap[option.id] ? (
-                            convertToLocale({
-                              amount: calculatedPricesMap[option.id],
-                              currency_code: cart?.currency_code,
-                            })
+                            formatShippingAmount(option.amount)
+                          ) : typeof calculatedPricesMap[option.id] ===
+                            "number" ? (
+                            formatShippingAmount(calculatedPricesMap[option.id])
                           ) : isLoadingPrices ? (
                             <Loader />
                           ) : (
@@ -349,10 +353,7 @@ const Shipping: React.FC<ShippingProps> = ({
                             </div>
                           </div>
                           <span className="justify-self-end text-ui-fg-base">
-                            {convertToLocale({
-                              amount: option.amount!,
-                              currency_code: cart?.currency_code,
-                            })}
+                            {formatShippingAmount(option.amount)}
                           </span>
                         </Radio>
                       )
@@ -389,11 +390,8 @@ const Shipping: React.FC<ShippingProps> = ({
                   Method
                 </Text>
                 <Text className="txt-medium text-ui-fg-subtle">
-                  {cart.shipping_methods!.at(-1)!.name}{" "}
-                  {convertToLocale({
-                    amount: cart.shipping_methods!.at(-1)!.amount!,
-                    currency_code: cart?.currency_code,
-                  })}
+                  {cart.shipping_methods!.at(-1)!.name} (
+                  {formatShippingAmount(cart.shipping_methods!.at(-1)!.amount)})
                 </Text>
               </div>
             )}

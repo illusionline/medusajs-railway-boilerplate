@@ -2,10 +2,37 @@ import { HttpTypes } from "@medusajs/types"
 import { Container } from "@medusajs/ui"
 import Checkbox from "@modules/common/components/checkbox"
 import Input from "@modules/common/components/input"
+import {
+  PREFERENCES_COOKIE_NAME,
+  PREFERENCES_COUNTRY_STORAGE_KEY,
+  parsePreferencesCookieValue,
+} from "@modules/layout/config/preferences"
 import { mapKeys } from "lodash"
 import React, { useEffect, useMemo, useState } from "react"
 import AddressSelect from "../address-select"
 import CountrySelect from "../country-select"
+
+function readPreferredCountryIso2Lower(): string {
+  if (typeof document === "undefined") return "ae"
+  try {
+    const cookieMatch = document.cookie.match(
+      new RegExp(`(?:^|;\\s*)${PREFERENCES_COOKIE_NAME}=([^;]+)`)
+    )
+    const parsed = cookieMatch
+      ? parsePreferencesCookieValue(cookieMatch[1])
+      : null
+    if (parsed?.country) {
+      return parsed.country.trim().toLowerCase()
+    }
+    const stored = window.localStorage.getItem(PREFERENCES_COUNTRY_STORAGE_KEY)
+    if (stored && /^[a-zA-Z]{2}$/.test(stored.trim())) {
+      return stored.trim().toLowerCase()
+    }
+  } catch {
+    // ignore cookie/storage read errors
+  }
+  return "ae"
+}
 
 const ShippingAddress = ({
   customer,
@@ -25,14 +52,18 @@ const ShippingAddress = ({
     "shipping_address.address_2": cart?.shipping_address?.address_2 || "",
     "shipping_address.postal_code": cart?.shipping_address?.postal_code || "",
     "shipping_address.city": cart?.shipping_address?.city || "",
-    "shipping_address.country_code": cart?.shipping_address?.country_code || "",
+    "shipping_address.country_code":
+      cart?.shipping_address?.country_code?.toLowerCase() || "",
     "shipping_address.province": cart?.shipping_address?.province || "",
     "shipping_address.phone": cart?.shipping_address?.phone || "",
     email: cart?.email || "",
   })
 
   const countriesInRegion = useMemo(
-    () => cart?.region?.countries?.map((c) => c.iso_2),
+    () =>
+      cart?.region?.countries
+        ?.map((c) => c.iso_2?.toLowerCase())
+        .filter((c): c is string => Boolean(c)),
     [cart?.region]
   )
 
@@ -40,7 +71,9 @@ const ShippingAddress = ({
   const addressesInRegion = useMemo(
     () =>
       customer?.addresses.filter(
-        (a) => a.country_code && countriesInRegion?.includes(a.country_code)
+        (a) =>
+          a.country_code &&
+          countriesInRegion?.includes(a.country_code.toLowerCase())
       ),
     [customer?.addresses, countriesInRegion]
   )
@@ -58,7 +91,8 @@ const ShippingAddress = ({
         "shipping_address.address_2": address?.address_2 || "",
         "shipping_address.postal_code": address?.postal_code || "",
         "shipping_address.city": address?.city || "",
-        "shipping_address.country_code": address?.country_code || "",
+        "shipping_address.country_code":
+          address?.country_code?.toLowerCase() || "",
         "shipping_address.province": address?.province || "",
         "shipping_address.phone": address?.phone || "",
       }))
@@ -74,12 +108,29 @@ const ShippingAddress = ({
     // Ensure cart is not null and has a shipping_address before setting form data
     if (cart && cart.shipping_address) {
       setFormAddress(cart?.shipping_address, cart?.email)
+    } else if (countriesInRegion && countriesInRegion.length > 0) {
+      setFormData((prevState: Record<string, any>) => {
+        if (prevState["shipping_address.country_code"]) {
+          return prevState
+        }
+        const preferred = readPreferredCountryIso2Lower()
+        const resolved = countriesInRegion.includes(preferred)
+          ? preferred
+          : countriesInRegion.includes("ae")
+          ? "ae"
+          : ""
+        if (!resolved) return prevState
+        return {
+          ...prevState,
+          "shipping_address.country_code": resolved,
+        }
+      })
     }
 
     if (cart && !cart.email && customer?.email) {
       setFormAddress(undefined, customer.email)
     }
-  }, [cart]) // Add cart as a dependency
+  }, [cart, countriesInRegion])
 
   const handleChange = (
     e: React.ChangeEvent<

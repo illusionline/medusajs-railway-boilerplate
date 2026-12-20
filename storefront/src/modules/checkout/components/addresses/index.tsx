@@ -7,7 +7,12 @@ import { HttpTypes } from "@medusajs/types"
 import { Text, useToggleState } from "@medusajs/ui"
 import Divider from "@modules/common/components/divider"
 import Spinner from "@modules/common/icons/spinner"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation"
 import { useActionState } from "react"
 import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
@@ -24,6 +29,10 @@ const Addresses = ({
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const params = useParams()
+  const routeCountryCode = (
+    (params?.countryCode as string) || "ae"
+  ).toLowerCase()
 
   const isOpen = searchParams.get("step") === "address"
 
@@ -61,6 +70,11 @@ const Addresses = ({
       </div>
       {isOpen ? (
         <form action={formAction}>
+          <input
+            type="hidden"
+            name="current_country_code"
+            value={routeCountryCode}
+          />
           <div className="pb-8">
             <ShippingAddress
               customer={customer}

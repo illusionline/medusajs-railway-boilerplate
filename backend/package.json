@@ -15,6 +15,7 @@
   "scripts": {
     "build": "medusa build && node src/scripts/railway/postBuild.js",
     "seed": "medusa exec ./src/scripts/seed.ts",
+    "setup:shipping": "medusa exec ./src/scripts/setup-worldwide-shipping.ts",
     "sync:shopify": "medusa exec ./src/scripts/sync-shopify-products.ts",
     "start": "node src/scripts/railway/start.js && cd .medusa/server && medusa start --verbose",
     "dev": "medusa develop",

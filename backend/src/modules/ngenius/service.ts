@@ -5,6 +5,8 @@ import {
   PaymentActions,
   PaymentSessionStatus,
 } from "@medusajs/framework/utils"
+import crypto from "crypto"
+import { resolveAllowedStorefrontOrigin } from "../../lib/constants"
 import {
   NgeniusOptions,
   NgeniusOrderResponse,
@@ -231,6 +233,7 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
         Accept: IDENTITY_CONTENT_TYPE,
       },
       body: JSON.stringify({}),
+      signal: AbortSignal.timeout(10_000),
     })
 
     if (!res.ok) {
@@ -403,8 +406,16 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
 
     const billingAddress = this.buildBillingAddress(data, context)
 
-    const redirectUrl = `${cfg.storefrontUrl}/api/ngenius/callback`
-    const cancelUrl = `${cfg.storefrontUrl}/api/ngenius/callback?cancelled=1`
+    const requestedOrigin =
+      this.cleanNonEmptyString(data?.storefront_origin) ||
+      this.cleanNonEmptyString(data?.storefrontOrigin)
+    const activeStorefrontOrigin = resolveAllowedStorefrontOrigin(
+      requestedOrigin,
+      cfg.storefrontUrl
+    )
+
+    const redirectUrl = `${activeStorefrontOrigin}/api/ngenius/callback`
+    const cancelUrl = `${activeStorefrontOrigin}/api/ngenius/callback?cancelled=1`
 
     const orderPayload: Record<string, unknown> = {
       action: "SALE",
@@ -931,6 +942,51 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
     }
   }
 
+  private extractWebhookSecretHeader(
+    headers?: Record<string, unknown>
+  ): string | undefined {
+    if (!headers || typeof headers !== "object") {
+      return undefined
+    }
+
+    const targetHeaderNames = new Set([
+      "x-ngenius-webhook-secret",
+      "x-webhook-secret",
+      "authorization",
+    ])
+
+    for (const [key, rawVal] of Object.entries(headers)) {
+      if (!targetHeaderNames.has(key.toLowerCase())) continue
+      const strVal = Array.isArray(rawVal) ? rawVal[0] : rawVal
+      if (typeof strVal === "string" && strVal.trim().length > 0) {
+        return strVal
+          .trim()
+          .replace(/^Bearer\s+/i, "")
+          .trim()
+      }
+    }
+
+    return undefined
+  }
+
+  private verifyWebhookSecretTimingSafe(
+    configuredSecret: string,
+    headers?: Record<string, unknown>
+  ): boolean {
+    const incoming = this.extractWebhookSecretHeader(headers)
+    if (!incoming) {
+      return false
+    }
+
+    const expectedBuf = Buffer.from(configuredSecret, "utf8")
+    const incomingBuf = Buffer.from(incoming, "utf8")
+    if (expectedBuf.length !== incomingBuf.length) {
+      return false
+    }
+
+    return crypto.timingSafeEqual(expectedBuf, incomingBuf)
+  }
+
   async getWebhookActionAndData(
     webhookData: WebhookPayloadInput
   ): Promise<WebhookActionResult> {
@@ -941,17 +997,16 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
         ""
       ).trim()
 
-      if (configuredSecret && webhookData?.headers) {
-        const incomingSecret =
-          webhookData.headers["x-ngenius-webhook-secret"] ||
-          webhookData.headers["x-webhook-secret"] ||
-          webhookData.headers["authorization"]
-        if (
-          incomingSecret &&
-          incomingSecret !== configuredSecret &&
-          incomingSecret !== `Bearer ${configuredSecret}`
-        ) {
-          this.logger_?.warn("N-Genius webhook secret mismatch.")
+      // 1. Strict secret header guard: reject missing OR mismatched secret immediately when configured
+      if (configuredSecret) {
+        const isSecretValid = this.verifyWebhookSecretTimingSafe(
+          configuredSecret,
+          webhookData?.headers as Record<string, unknown> | undefined
+        )
+        if (!isSecretValid) {
+          this.logger_?.warn(
+            "N-Genius webhook rejected: missing or invalid webhook secret header."
+          )
           return { action: PaymentActions.NOT_SUPPORTED }
         }
       }
@@ -967,37 +1022,94 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
             ) as NgeniusWebhookPayload)
           : undefined
 
-      const order = rawPayload?.order
-      if (!order) {
+      const webhookOrder = rawPayload?.order
+      const orderRef = this.cleanNonEmptyString(webhookOrder?.reference)
+      if (!webhookOrder || !orderRef) {
         return { action: PaymentActions.NOT_SUPPORTED }
       }
 
-      const definedSessionId = this.cleanNonEmptyString(
-        order.merchantDefinedData?.session_id
+      // 2. Authoritative N-Genius API order re-fetch (unsigned webhook payload is never trusted directly)
+      const cfg = this.getRuntimeConfig()
+      const authoritativeOrder = await this.ngeniusFetch<NgeniusOrderResponse>(
+        cfg,
+        `${cfg.baseUrl}/transactions/outlets/${
+          cfg.outletRef
+        }/orders/${encodeURIComponent(orderRef)}`,
+        {
+          method: "GET",
+          signal: AbortSignal.timeout(10_000),
+        }
       )
+
+      if (
+        !authoritativeOrder ||
+        authoritativeOrder.reference !== orderRef
+      ) {
+        this.logger_?.warn(
+          `N-Genius webhook rejected: authoritative order reference mismatch for ${orderRef}.`
+        )
+        return { action: PaymentActions.NOT_SUPPORTED }
+      }
+
+      const payment = this.selectRelevantPayment(authoritativeOrder)
+
+      // 3. Validate AED currency and minor-unit (fils) amount integrity
+      const orderCurrency = (
+        authoritativeOrder.amount?.currencyCode || ""
+      ).toUpperCase()
+      const paymentCurrency = (
+        payment?.amount?.currencyCode || orderCurrency
+      ).toUpperCase()
+
+      if (orderCurrency !== "AED" || paymentCurrency !== "AED") {
+        this.logger_?.warn(
+          `N-Genius webhook rejected: unexpected currency (${orderCurrency} / ${paymentCurrency}) on order ${orderRef}.`
+        )
+        return { action: PaymentActions.NOT_SUPPORTED }
+      }
+
+      const orderFils = Number(authoritativeOrder.amount?.value ?? 0)
+      const paymentFils = Number(payment?.amount?.value ?? orderFils)
+      const webhookOrderFils =
+        webhookOrder.amount?.value !== undefined
+          ? Number(webhookOrder.amount.value)
+          : orderFils
+
+      if (
+        !Number.isFinite(orderFils) ||
+        orderFils <= 0 ||
+        orderFils !== webhookOrderFils ||
+        (payment?.amount?.value !== undefined && paymentFils !== orderFils)
+      ) {
+        this.logger_?.warn(
+          `N-Genius webhook rejected: amount mismatch on order ${orderRef} (orderFils=${orderFils}, paymentFils=${paymentFils}, webhookFils=${webhookOrderFils}).`
+        )
+        return { action: PaymentActions.NOT_SUPPORTED }
+      }
+
+      const definedSessionId =
+        this.cleanNonEmptyString(
+          authoritativeOrder.merchantDefinedData?.session_id
+        ) ||
+        this.cleanNonEmptyString(webhookOrder.merchantDefinedData?.session_id)
+
       const sessionId =
         definedSessionId ||
         NgeniusPaymentProviderService.fromNgeniusMerchantRef(
-          order.merchantOrderReference
+          authoritativeOrder.merchantOrderReference ||
+            webhookOrder.merchantOrderReference
         )
 
       if (!sessionId) {
         return { action: PaymentActions.NOT_SUPPORTED }
       }
 
-      const payment = this.selectRelevantPayment(order)
-      const fils =
-        payment?.amount?.value ?? order.amount?.value ?? 0
-      const amountMajor = this.fromFils(fils)
-
-      const eventName = (rawPayload?.eventName || "").toUpperCase()
-      const paymentState = (payment?.state || "").toUpperCase()
+      const amountMajor = this.fromFils(paymentFils)
+      const authoritativeState = (payment?.state || "").toUpperCase()
 
       if (
-        paymentState === "CAPTURED" ||
-        paymentState === "PURCHASED" ||
-        eventName === "CAPTURED" ||
-        eventName === "PURCHASED"
+        authoritativeState === "CAPTURED" ||
+        authoritativeState === "PURCHASED"
       ) {
         return {
           action: PaymentActions.SUCCESSFUL,
@@ -1008,7 +1120,10 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
         }
       }
 
-      if (paymentState === "AUTHORISED" || eventName === "AUTHORISED") {
+      if (
+        authoritativeState === "AUTHORISED" ||
+        authoritativeState === "AUTHORIZED"
+      ) {
         return {
           action: PaymentActions.AUTHORIZED,
           data: {
@@ -1019,10 +1134,10 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
       }
 
       if (
-        paymentState === "FAILED" ||
-        paymentState === "DECLINED" ||
-        eventName.includes("FAILED") ||
-        eventName.includes("DECLINED")
+        authoritativeState === "FAILED" ||
+        authoritativeState === "DECLINED" ||
+        authoritativeState === "AUTHORISATION_FAILED" ||
+        authoritativeState === "PURCHASE_FAILED"
       ) {
         return {
           action: PaymentActions.FAILED,
@@ -1033,7 +1148,10 @@ class NgeniusPaymentProviderService extends AbstractPaymentProvider<NgeniusOptio
         }
       }
 
-      if (paymentState === "CANCELLED" || eventName.includes("CANCEL")) {
+      if (
+        authoritativeState === "CANCELLED" ||
+        authoritativeState === "CANCELED"
+      ) {
         return {
           action: PaymentActions.CANCELED,
           data: {
