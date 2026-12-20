@@ -30,9 +30,18 @@ const Addresses = ({
   const router = useRouter()
   const pathname = usePathname()
   const params = useParams()
-  const routeCountryCode = (
-    (params?.countryCode as string) || "ae"
-  ).toLowerCase()
+
+  const paramCountry = (
+    typeof params?.countryCode === "string" ? params.countryCode : ""
+  )
+    .trim()
+    .toLowerCase()
+  const pathnameCountry = (pathname?.split("/")[1] || "").trim().toLowerCase()
+  const routeCountryCode = /^[a-z]{2}$/.test(paramCountry)
+    ? paramCountry
+    : /^[a-z]{2}$/.test(pathnameCountry)
+    ? pathnameCountry
+    : "ae"
 
   const isOpen = searchParams.get("step") === "address"
 
@@ -43,7 +52,7 @@ const Addresses = ({
   )
 
   const handleEdit = () => {
-    router.push(pathname + "?step=address")
+    router.push(pathname + "?step=address", { scroll: false })
   }
 
   const [message, formAction] = useActionState(setAddresses, null)

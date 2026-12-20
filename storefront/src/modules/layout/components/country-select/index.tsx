@@ -38,6 +38,7 @@ const CountrySelect = ({ toggleState, regions }: CountrySelectProps) => {
   const { state, close } = toggleState
 
   const options = useMemo(() => {
+    const collator = new Intl.Collator("en", { sensitivity: "base" })
     return regions
       ?.map((r) => {
         return r.countries?.map((c) => ({
@@ -47,7 +48,7 @@ const CountrySelect = ({ toggleState, regions }: CountrySelectProps) => {
         }))
       })
       .flat()
-      .sort((a, b) => (a?.label ?? "").localeCompare(b?.label ?? ""))
+      .sort((a, b) => collator.compare(a?.label ?? "", b?.label ?? ""))
   }, [regions])
 
   useEffect(() => {

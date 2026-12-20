@@ -5,8 +5,21 @@ import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
 import { getCacheOptions } from "./cookies"
 
+const REGION_CACHE_TTL_MS = 60_000
+
+let regionCache: {
+  map: Map<string, HttpTypes.StoreRegion>
+  primaryRegion: HttpTypes.StoreRegion | null
+  expiresAt: number
+} = {
+  map: new Map(),
+  primaryRegion: null,
+  expiresAt: 0,
+}
+
 export const listRegions = async () => {
   const next = {
+    revalidate: 60,
     ...(await getCacheOptions("regions")),
   }
 
@@ -14,7 +27,6 @@ export const listRegions = async () => {
     .fetch<{ regions: HttpTypes.StoreRegion[] }>(`/store/regions`, {
       method: "GET",
       next,
-      cache: "force-cache",
     })
     .then(({ regions }) => regions)
     .catch(medusaError)
@@ -22,6 +34,7 @@ export const listRegions = async () => {
 
 export const retrieveRegion = async (id: string) => {
   const next = {
+    revalidate: 60,
     ...(await getCacheOptions(["regions", id].join("-"))),
   }
 
@@ -29,38 +42,54 @@ export const retrieveRegion = async (id: string) => {
     .fetch<{ region: HttpTypes.StoreRegion }>(`/store/regions/${id}`, {
       method: "GET",
       next,
-      cache: "force-cache",
     })
     .then(({ region }) => region)
     .catch(medusaError)
 }
 
-const regionMap = new Map<string, HttpTypes.StoreRegion>()
-
 export const getRegion = async (countryCode: string) => {
   try {
-    if (regionMap.has(countryCode)) {
-      return regionMap.get(countryCode)
+    const normalizedCode = (countryCode || "ae").trim().toLowerCase()
+    const now = Date.now()
+
+    if (
+      now < regionCache.expiresAt &&
+      regionCache.map.size > 0 &&
+      regionCache.map.has(normalizedCode)
+    ) {
+      return regionCache.map.get(normalizedCode) ?? regionCache.primaryRegion
     }
 
     const regions = await listRegions()
 
-    if (!regions) {
+    if (!regions || regions.length === 0) {
       return null
     }
 
+    const freshMap = new Map<string, HttpTypes.StoreRegion>()
     regions.forEach((region) => {
       region.countries?.forEach((c) => {
-        regionMap.set(c?.iso_2 ?? "", region)
+        const iso2 = c?.iso_2?.trim().toLowerCase()
+        if (iso2) {
+          freshMap.set(iso2, region)
+        }
       })
     })
 
-    const region = countryCode
-      ? regionMap.get(countryCode)
-      : regionMap.get("us")
+    const primaryRegion =
+      freshMap.get("ae") ||
+      regions.find((r) => r.currency_code?.toLowerCase() === "aed") ||
+      regions[0] ||
+      null
 
-    return region
-  } catch (e: any) {
+    regionCache = {
+      map: freshMap,
+      primaryRegion,
+      expiresAt: now + REGION_CACHE_TTL_MS,
+    }
+
+    return freshMap.get(normalizedCode) ?? primaryRegion
+  } catch {
     return null
   }
 }

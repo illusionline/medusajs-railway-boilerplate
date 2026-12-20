@@ -28,17 +28,16 @@ async function getRegionMap(cacheId: string) {
 
   if (
     !regionMap.keys().next().value ||
-    regionMapUpdated < Date.now() - 3600 * 1000
+    regionMapUpdated < Date.now() - 60 * 1000
   ) {
     const { regions } = await fetch(`${BACKEND_URL}/store/regions`, {
       headers: {
         "x-publishable-api-key": PUBLISHABLE_API_KEY!,
       },
       next: {
-        revalidate: 3600,
+        revalidate: 60,
         tags: [`regions-${cacheId}`],
       },
-      cache: "force-cache",
     }).then(async (response) => {
       const json = await response.json()
 
@@ -55,14 +54,16 @@ async function getRegionMap(cacheId: string) {
       )
     }
 
+    const nextMap = new Map<string, HttpTypes.StoreRegion>()
     regions.forEach((region: HttpTypes.StoreRegion) => {
       region.countries?.forEach((c) => {
         if (c.iso_2) {
-          regionMapCache.regionMap.set(c.iso_2.toLowerCase(), region)
+          nextMap.set(c.iso_2.toLowerCase(), region)
         }
       })
     })
 
+    regionMapCache.regionMap = nextMap
     regionMapCache.regionMapUpdated = Date.now()
   }
 
@@ -266,10 +267,13 @@ export async function middleware(request: NextRequest) {
   const segments = request.nextUrl.pathname.split("/")
   const firstSegment = segments[1]?.toLowerCase() || ""
   const urlHasCountryCode = Boolean(countryCode && firstSegment === countryCode)
+  const looksLikeIso2Prefix =
+    !urlHasCountryCode && /^[a-z]{2}$/.test(firstSegment)
 
-  const subpath = urlHasCountryCode
-    ? `/${segments.slice(2).join("/")}`
-    : request.nextUrl.pathname
+  const subpath =
+    urlHasCountryCode || looksLikeIso2Prefix
+      ? `/${segments.slice(2).join("/")}`
+      : request.nextUrl.pathname
 
   const queryString = request.nextUrl.search || ""
 
@@ -300,9 +304,8 @@ export async function middleware(request: NextRequest) {
     )
   }
 
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
-  const redirectUrl = `${request.nextUrl.origin}/${countryCode}${redirectPath}${queryString}`
+  const normalizedSubpath = subpath === "/" ? "" : subpath
+  const redirectUrl = `${request.nextUrl.origin}/${countryCode}${normalizedSubpath}${queryString}`
   const response = NextResponse.redirect(redirectUrl, 307)
   attachCacheCookieIfMissing(request, response, cacheId)
   attachGeoDisplayCurrencyCookie(request, response)

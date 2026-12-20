@@ -1,10 +1,10 @@
 "use client"
 
-import { loadStripe } from "@stripe/stripe-js"
-import React from "react"
-import StripeWrapper from "./stripe-wrapper"
-import { HttpTypes } from "@medusajs/types"
 import { isStripeLike } from "@lib/constants"
+import { HttpTypes } from "@medusajs/types"
+import { Stripe, loadStripe } from "@stripe/stripe-js"
+import React, { useMemo } from "react"
+import StripeWrapper from "./stripe-wrapper"
 
 type PaymentWrapperProps = {
   cart: HttpTypes.StoreCart
@@ -16,23 +16,37 @@ const stripeKey =
   process.env.NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY
 
 const medusaAccountId = process.env.NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID
-const stripePromise = stripeKey
-  ? loadStripe(
+
+let cachedStripePromise: Promise<Stripe | null> | null = null
+
+function getOrLoadStripePromise(): Promise<Stripe | null> | null {
+  if (!stripeKey) {
+    return null
+  }
+  if (!cachedStripePromise) {
+    cachedStripePromise = loadStripe(
       stripeKey,
       medusaAccountId ? { stripeAccount: medusaAccountId } : undefined
     )
-  : null
+  }
+  return cachedStripePromise
+}
 
 const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children }) => {
   const paymentSession = cart.payment_collection?.payment_sessions?.find(
     (s) => s.status === "pending"
   )
 
-  if (
-    isStripeLike(paymentSession?.provider_id) &&
-    paymentSession &&
-    stripePromise
-  ) {
+  const shouldEnableStripe = Boolean(
+    paymentSession && isStripeLike(paymentSession.provider_id) && stripeKey
+  )
+
+  const stripePromise = useMemo(
+    () => (shouldEnableStripe ? getOrLoadStripePromise() : null),
+    [shouldEnableStripe]
+  )
+
+  if (shouldEnableStripe && paymentSession && stripePromise) {
     return (
       <StripeWrapper
         paymentSession={paymentSession}

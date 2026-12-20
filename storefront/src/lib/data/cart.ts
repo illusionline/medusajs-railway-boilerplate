@@ -49,7 +49,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
     .catch(() => null)
@@ -507,6 +507,39 @@ export async function submitPromotionForm(
   }
 }
 
+async function resolveActiveRouteCountryCode(
+  explicitCode?: string | null
+): Promise<string> {
+  const cleanedExplicit = (explicitCode || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+  if (/^[a-z]{2}$/.test(cleanedExplicit)) {
+    return cleanedExplicit
+  }
+
+  try {
+    const reqHeaders = await nextHeaders()
+    const referer = reqHeaders.get("referer")
+    if (referer) {
+      const seg = new URL(referer).pathname
+        .split("/")[1]
+        ?.trim()
+        .toLowerCase()
+      if (seg && /^[a-z]{2}$/.test(seg)) {
+        return seg
+      }
+    }
+  } catch {
+    // ignore header/URL parse errors
+  }
+
+  const configuredDefault = (process.env.NEXT_PUBLIC_DEFAULT_REGION || "ae")
+    .trim()
+    .toLowerCase()
+  return /^[a-z]{2}$/.test(configuredDefault) ? configuredDefault : "ae"
+}
+
 // TODO: Pass a POJO instead of a form entity here
 export async function setAddresses(currentState: unknown, formData: FormData) {
   try {
@@ -581,18 +614,112 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       data.billing_address = billingAddress
     }
 
+    const headers = {
+      ...(await getAuthHeaders()),
+    }
+
+    // Inspect prior country & attached shipping methods before updating address
+    const prevCart = await sdk.client
+      .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
+        method: "GET",
+        query: {
+          fields: "id,shipping_address.country_code,*shipping_methods",
+        },
+        headers,
+        cache: "no-store",
+      })
+      .then((r) => r.cart)
+      .catch(() => null)
+
+    const previousCountry =
+      prevCart?.shipping_address?.country_code?.toLowerCase() || ""
+    const hadPreviousShippingMethod =
+      (prevCart?.shipping_methods?.length ?? 0) > 0
+
     await updateCart(data)
+
+    // Reconcile shipping methods whenever destination country changed or a method was already attached
+    if (
+      hadPreviousShippingMethod ||
+      (previousCountry && previousCountry !== shippingAddress.country_code)
+    ) {
+      try {
+        const [freshCartRes, freshOptionsRes] = await Promise.all([
+          sdk.client.fetch<HttpTypes.StoreCartResponse>(
+            `/store/carts/${cartId}`,
+            {
+              method: "GET",
+              query: {
+                fields: "id,shipping_address.country_code,*shipping_methods",
+              },
+              headers,
+              cache: "no-store",
+            }
+          ),
+          sdk.client.fetch<HttpTypes.StoreShippingOptionListResponse>(
+            `/store/shipping-options`,
+            {
+              method: "GET",
+              query: { cart_id: cartId },
+              headers,
+              cache: "no-store",
+            }
+          ),
+        ])
+
+        const validNonPickupOptions = (
+          freshOptionsRes?.shipping_options || []
+        ).filter(
+          (so) =>
+            (so as any).service_zone?.fulfillment_set?.type !== "pickup" &&
+            !so.insufficient_inventory
+        )
+        const validOptionIds = new Set(
+          validNonPickupOptions.map((so) => so.id)
+        )
+        const attachedMethods = freshCartRes?.cart?.shipping_methods || []
+
+        const hasIncompatibleAttachedMethod = attachedMethods.some(
+          (sm) =>
+            !sm.shipping_option_id || !validOptionIds.has(sm.shipping_option_id)
+        )
+        const wasClearedAcrossZoneSwitch =
+          hadPreviousShippingMethod &&
+          previousCountry !== shippingAddress.country_code &&
+          attachedMethods.length === 0 &&
+          validNonPickupOptions.length === 1
+
+        if (
+          (hasIncompatibleAttachedMethod || wasClearedAcrossZoneSwitch) &&
+          validNonPickupOptions.length > 0
+        ) {
+          await sdk.store.cart.addShippingMethod(
+            cartId,
+            { option_id: validNonPickupOptions[0].id },
+            {},
+            headers
+          )
+
+          const cartCacheTag = await getCacheTag("carts")
+          if (cartCacheTag) {
+            revalidateTag(cartCacheTag)
+          }
+          const fulfillmentCacheTag = await getCacheTag("fulfillment")
+          if (fulfillmentCacheTag) {
+            revalidateTag(fulfillmentCacheTag)
+          }
+        }
+      } catch {
+        // Non-fatal: Delivery step UI will independently validate and select valid shipping option
+      }
+    }
   } catch (e: any) {
     return e.message
   }
 
-  const rawCurrentRouteCountry = (
-    (formData.get("current_country_code") as string | null) || "ae"
+  const activeRouteCountryCode = await resolveActiveRouteCountryCode(
+    formData.get("current_country_code") as string | null
   )
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z]/g, "")
-  const activeRouteCountryCode = rawCurrentRouteCountry || "ae"
 
   redirect(`/${activeRouteCountryCode}/checkout?step=delivery`)
 }
@@ -617,19 +744,22 @@ export async function placeOrder(cartId?: string) {
     .complete(id, {}, headers)
     .then(async (cartRes) => {
       const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
+      if (cartCacheTag) {
+        revalidateTag(cartCacheTag)
+      }
       return cartRes
     })
     .catch(medusaError)
 
   if (cartRes?.type === "order") {
-    const countryCode =
-      cartRes.order.shipping_address?.country_code?.toLowerCase()
+    const countryCode = await resolveActiveRouteCountryCode()
 
     const orderCacheTag = await getCacheTag("orders")
-    revalidateTag(orderCacheTag)
+    if (orderCacheTag) {
+      revalidateTag(orderCacheTag)
+    }
 
-    removeCartId()
+    await removeCartId()
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
@@ -652,14 +782,20 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   if (cartId) {
     await updateCart({ region_id: region.id })
     const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
+    if (cartCacheTag) {
+      revalidateTag(cartCacheTag)
+    }
   }
 
   const regionCacheTag = await getCacheTag("regions")
-  revalidateTag(regionCacheTag)
+  if (regionCacheTag) {
+    revalidateTag(regionCacheTag)
+  }
 
   const productsCacheTag = await getCacheTag("products")
-  revalidateTag(productsCacheTag)
+  if (productsCacheTag) {
+    revalidateTag(productsCacheTag)
+  }
 
   redirect(`/${countryCode}${currentPath}`)
 }
@@ -679,6 +815,6 @@ export async function listCartOptions() {
     query: { cart_id: cartId },
     next,
     headers,
-    cache: "force-cache",
+    cache: "no-store",
   })
 }

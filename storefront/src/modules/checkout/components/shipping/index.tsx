@@ -11,7 +11,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import Divider from "@modules/common/components/divider"
 import MedusaRadio from "@modules/common/components/radio"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
 const PICKUP_OPTION_OFF = "__PICKUP_OFF"
@@ -89,32 +89,6 @@ const Shipping: React.FC<ShippingProps> = ({
 
   const hasPickupOptions = !!_pickupMethods?.length
 
-  useEffect(() => {
-    setIsLoadingPrices(true)
-
-    if (_shippingMethods?.length) {
-      const promises = _shippingMethods
-        .filter((sm) => sm.price_type === "calculated")
-        .map((sm) => calculatePriceForShippingOption(sm.id, cart.id))
-
-      if (promises.length) {
-        Promise.allSettled(promises).then((res) => {
-          const pricesMap: Record<string, number> = {}
-          res
-            .filter((r) => r.status === "fulfilled")
-            .forEach((p) => (pricesMap[p.value?.id || ""] = p.value?.amount!))
-
-          setCalculatedPricesMap(pricesMap)
-          setIsLoadingPrices(false)
-        })
-      }
-    }
-
-    if (_pickupMethods?.find((m) => m.id === shippingMethodId)) {
-      setShowPickupOptions(PICKUP_OPTION_ON)
-    }
-  }, [availableShippingMethods])
-
   const handleEdit = () => {
     router.push(pathname + "?step=delivery", { scroll: false })
   }
@@ -152,6 +126,79 @@ const Shipping: React.FC<ShippingProps> = ({
         setIsLoading(false)
       })
   }
+
+  const autoSelectedKeyRef = useRef<string>("")
+
+  useEffect(() => {
+    setIsLoadingPrices(true)
+
+    if (_shippingMethods?.length) {
+      const promises = _shippingMethods
+        .filter((sm) => sm.price_type === "calculated")
+        .map((sm) => calculatePriceForShippingOption(sm.id, cart.id))
+
+      if (promises.length) {
+        Promise.allSettled(promises).then((res) => {
+          const pricesMap: Record<string, number> = {}
+          res
+            .filter((r) => r.status === "fulfilled")
+            .forEach((p) => (pricesMap[p.value?.id || ""] = p.value?.amount!))
+
+          setCalculatedPricesMap(pricesMap)
+          setIsLoadingPrices(false)
+        })
+      } else {
+        setIsLoadingPrices(false)
+      }
+    } else {
+      setIsLoadingPrices(false)
+    }
+
+    if (_pickupMethods?.find((m) => m.id === shippingMethodId)) {
+      setShowPickupOptions(PICKUP_OPTION_ON)
+    }
+  }, [availableShippingMethods])
+
+  useEffect(() => {
+    const validIds = new Set(
+      (availableShippingMethods || []).map((option) => option.id)
+    )
+    const latestAttachedOptionId =
+      cart.shipping_methods?.at(-1)?.shipping_option_id || null
+
+    if (latestAttachedOptionId && validIds.has(latestAttachedOptionId)) {
+      setShippingMethodId(latestAttachedOptionId)
+      return
+    }
+
+    // Clear stale shippingMethodId from a previous country / service zone immediately
+    setShippingMethodId((prev) => (prev && validIds.has(prev) ? prev : null))
+
+    // When on the Delivery step with a single valid shipping option for the destination country, auto-select it cleanly
+    if (
+      isOpen &&
+      !isLoading &&
+      _shippingMethods &&
+      _shippingMethods.length === 1 &&
+      !_pickupMethods?.length
+    ) {
+      const soleOption = _shippingMethods[0]
+      const autoKey = `${cart.id}:${
+        cart.shipping_address?.country_code?.toLowerCase() || ""
+      }:${soleOption.id}`
+
+      if (autoSelectedKeyRef.current !== autoKey) {
+        autoSelectedKeyRef.current = autoKey
+        void handleSetShippingMethod(soleOption.id, "shipping")
+      }
+    }
+  }, [
+    availableShippingMethods,
+    cart.id,
+    cart.shipping_address?.country_code,
+    cart.shipping_methods,
+    isOpen,
+  ])
 
   useEffect(() => {
     setError(null)
@@ -374,7 +421,13 @@ const Shipping: React.FC<ShippingProps> = ({
               className="mt"
               onClick={handleSubmit}
               isLoading={isLoading}
-              disabled={!cart.shipping_methods?.[0]}
+              disabled={
+                isLoading ||
+                !shippingMethodId ||
+                !cart.shipping_methods?.some(
+                  (sm) => sm.shipping_option_id === shippingMethodId
+                )
+              }
               data-testid="submit-delivery-option-button"
             >
               Continue to payment
