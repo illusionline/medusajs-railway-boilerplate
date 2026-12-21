@@ -377,6 +377,7 @@ export async function sendOrderConfirmationEmail(
     ],
     ctaLabel: "View Order Online",
     ctaUrl: orderConfirmedUrl,
+    ctaBackgroundColor: "#b5b5b5",
     bodyRowsHtml,
     supportEmail: env.gmailUser,
   })

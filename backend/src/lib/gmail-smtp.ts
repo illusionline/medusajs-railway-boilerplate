@@ -273,6 +273,7 @@ export function renderEditorialEmailShell({
   introHtml,
   ctaLabel,
   ctaUrl,
+  ctaBackgroundColor = "#0A0A0A",
   bodyRowsHtml,
   supportEmail = "support@illusionline.com",
 }: {
@@ -285,6 +286,7 @@ export function renderEditorialEmailShell({
   introHtml?: string
   ctaLabel?: string
   ctaUrl?: string
+  ctaBackgroundColor?: string
   bodyRowsHtml: string
   supportEmail?: string
 }): string {
@@ -363,7 +365,9 @@ export function renderEditorialEmailShell({
                         ? `<div style="margin-top:${introHtml ? "22px" : "18px"};">
                             <a href="${escapeHtml(
                               ctaUrl
-                            )}" target="_blank" style="display:inline-block;padding:13px 28px;background-color:#0A0A0A;color:#FFFFFF;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;font-weight:500;">
+                            )}" target="_blank" style="display:inline-block;padding:13px 28px;background-color:${escapeHtml(
+                            ctaBackgroundColor
+                          )};color:#ffffff;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;font-weight:500;">
                               ${escapeHtml(ctaLabel)}
                             </a>
                           </div>`
