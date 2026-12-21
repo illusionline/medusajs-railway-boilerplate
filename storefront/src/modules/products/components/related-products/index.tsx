@@ -1,4 +1,4 @@
-import { listProducts } from "@lib/data/products"
+import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -78,7 +78,9 @@ export default async function RelatedProducts({
 
   const {
     response: { products: catalogProducts },
-  } = await listProducts({
+  } = await listProductsWithSort({
+    page: 1,
+    sortBy: "created_at",
     countryCode,
     queryParams: {
       limit: 24,

@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import IllusionLogo from "@components/brand/illusion-logo"
-import { listProducts } from "@lib/data/products"
+import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import {
   cleanEditorialDescription,
@@ -299,7 +299,9 @@ export default async function Home(props: {
 
   const {
     response: { products },
-  } = await listProducts({
+  } = await listProductsWithSort({
+    page: 1,
+    sortBy: "created_at",
     countryCode,
     queryParams: {
       limit: 24,

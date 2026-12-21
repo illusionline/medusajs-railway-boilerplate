@@ -21,6 +21,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 
 import { ensureIllusionOrderNumberSequence } from "./illusion-order-number"
+import { ensureMerchandisingBootstrap } from "./merchandising"
 
 export const UAE_ISO2 = "ae"
 export const GCC_ISO2_LIST = ["sa", "kw", "qa", "bh", "om"] as const
@@ -102,6 +103,20 @@ export async function ensureWorldwideAedShippingSetup(
     const msg = err instanceof Error ? err.message : String(err)
     logger.warn(
       `[Worldwide Shipping Setup] Could not verify ILLUSION order sequence trigger: ${msg}`
+    )
+  }
+
+  try {
+    const merchInfo = await ensureMerchandisingBootstrap(container)
+    if (merchInfo?.reversedNow) {
+      logger.info(
+        `[Worldwide Shipping Setup] Reversed initial merchandising sort_rank across ${merchInfo.rankedCount} products.`
+      )
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    logger.warn(
+      `[Worldwide Shipping Setup] Could not verify merchandising sort_rank bootstrap: ${msg}`
     )
   }
 

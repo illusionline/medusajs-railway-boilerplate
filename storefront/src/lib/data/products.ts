@@ -53,6 +53,19 @@ export const listProducts = async ({
     ...(await getCacheOptions("products")),
   }
 
+  const defaultFields =
+    "*variants.calculated_price,+variants.inventory_quantity,*variants.images,+metadata,+tags,*collection"
+  const rawFields =
+    typeof queryParams?.fields === "string" && queryParams.fields.trim() !== ""
+      ? queryParams.fields.trim()
+      : defaultFields
+  const ensuredFields = rawFields
+    .split(",")
+    .map((part) => part.trim())
+    .some((part) => part === "metadata" || part === "+metadata")
+    ? rawFields
+    : `${rawFields},+metadata`
+
   return sdk.client
     .fetch<{ products: HttpTypes.StoreProduct[]; count: number }>(
       `/store/products`,
@@ -62,9 +75,8 @@ export const listProducts = async ({
           limit,
           offset,
           region_id: region?.id,
-          fields:
-            "*variants.calculated_price,+variants.inventory_quantity,*variants.images,+metadata,+tags,*collection",
           ...queryParams,
+          fields: ensuredFields,
         },
         headers,
         next,
@@ -87,7 +99,8 @@ export const listProducts = async ({
 
 /**
  * Fetches all matching published products across paginated 100-item batches,
- * sorts them accurately by `sortBy`, and returns the requested page slice.
+ * sorts them accurately by `sortBy` (`metadata.sort_rank` ascending by default),
+ * and returns the requested page slice.
  */
 export const listProductsWithSort = async ({
   page = 1,
@@ -96,13 +109,13 @@ export const listProductsWithSort = async ({
   countryCode,
 }: {
   page?: number
-  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
+  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductListParams
   sortBy?: SortOptions
   countryCode: string
 }): Promise<{
   response: { products: HttpTypes.StoreProduct[]; count: number }
   nextPage: number | null
-  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
+  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductListParams
 }> => {
   const limit = queryParams?.limit || 12
   const batchSize = 100
@@ -119,6 +132,7 @@ export const listProductsWithSort = async ({
     } = await listProducts({
       pageParam: batchPage,
       queryParams: {
+        order: "id",
         ...queryParams,
         limit: batchSize,
       },

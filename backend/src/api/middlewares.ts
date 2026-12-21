@@ -5,9 +5,41 @@ import {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ensureIllusionOrderNumberSequenceOnce } from "../lib/illusion-order-number"
+import { ensureMerchandisingBootstrapOnce } from "../lib/merchandising"
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/store/products",
+      methods: ["GET"],
+      middlewares: [
+        async (
+          req: MedusaRequest,
+          _res: MedusaResponse,
+          next: MedusaNextFunction
+        ) => {
+          try {
+            await ensureMerchandisingBootstrapOnce(req.scope)
+            const rawFields = req.query?.fields
+            if (typeof rawFields === "string" && rawFields.trim() !== "") {
+              const parts = rawFields
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+              const hasMetadata = parts.some(
+                (p) => p === "metadata" || p === "+metadata"
+              )
+              if (!hasMetadata) {
+                req.query.fields = [...parts, "+metadata"].join(",")
+              }
+            }
+          } catch {
+            // Never block product listing
+          }
+          next()
+        },
+      ],
+    },
     {
       matcher: "/store/carts/:id/complete",
       methods: ["POST"],
