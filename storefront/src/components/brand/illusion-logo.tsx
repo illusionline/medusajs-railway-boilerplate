@@ -23,8 +23,9 @@ export const IllusionLogo: React.FC<IllusionLogoProps> = ({
   className,
   ariaLabel = "ILLUSION",
 }) => {
-  const fontSizePx = Math.round(height * 0.82 * 10) / 10
-  const ringSvgSizePx = Math.round(height * 0.88 * 10) / 10
+  const fontSizePx =
+    height === 26 ? 25 : Math.round(height * (25 / 26) * 10) / 10
+  const ringSvgSizePx = height === 26 ? 26 : Math.round(height * 10) / 10
 
   const textStyle: React.CSSProperties = {
     fontFamily: "var(--font-jost), Jost, sans-serif",
