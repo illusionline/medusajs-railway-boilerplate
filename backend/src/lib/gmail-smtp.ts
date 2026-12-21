@@ -293,11 +293,11 @@ export function renderEditorialEmailShell({
   const publicStorefrontOrigin = /^https:\/\//i.test(env.storefrontUrl)
     ? env.storefrontUrl
     : "https://beta.illusionline.com"
-  const logoUrl = `${publicStorefrontOrigin}/email/illusion-logo-dark.png`
+  const logoUrl = `${publicStorefrontOrigin}/email/illusion-logo-light.png`
 
   const headingStyle = preserveHeadingCase
-    ? "margin-top:20px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:26px;font-weight:300;letter-spacing:0.01em;color:#0A0A0A;"
-    : "margin-top:18px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;letter-spacing:0.05em;text-transform:uppercase;color:#111111;"
+    ? "margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:26px;font-weight:300;letter-spacing:0.01em;color:#0A0A0A;"
+    : "margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;letter-spacing:0.05em;text-transform:uppercase;color:#111111;"
   const subheadlineStyle = preserveSubheadlineCase
     ? "margin-top:6px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;color:#767676;"
     : "margin-top:6px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#767676;"
@@ -313,66 +313,79 @@ export function renderEditorialEmailShell({
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;padding:36px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background-color:#FFFFFF;border:1px solid #E5E5E5;">
-          <!-- Monochrome Wordmark Masthead -->
+        <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;border-collapse:collapse;background-color:#FFFFFF;">
+          <!-- Full-Bleed Black Brand Header Bar -->
           <tr>
-            <td align="center" style="padding:40px 36px 28px 36px;border-bottom:1px solid #E5E5E5;">
+            <td align="center" bgcolor="#000000" style="padding:20px 24px;text-align:center;background-color:#000000;background-image:linear-gradient(#000000,#000000);">
               <img
                 src="${escapeHtml(logoUrl)}"
                 alt="ILLUSION"
                 width="129"
                 height="24"
-                style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:129px;height:24px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;letter-spacing:0.32em;color:#0A0A0A;"
+                style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:129px;height:24px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;letter-spacing:0.32em;color:#FFFFFF;"
               />
-              <div style="${headingStyle}">
-                ${escapeHtml(heading)}
-              </div>
-              ${
-                subheadline
-                  ? `<div style="${subheadlineStyle}">
-                      ${escapeHtml(subheadline)}
-                    </div>`
-                  : ""
-              }
-              ${
-                metaLines && metaLines.length > 0
-                  ? `<div style="margin-top:14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.7;color:#111111;">
-                      ${metaLines.map((line) => escapeHtml(line)).join("<br />")}
-                    </div>`
-                  : ""
-              }
-              ${
-                introHtml
-                  ? `<p style="margin:16px auto 0 auto;max-width:480px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.65;color:#333333;">
-                      ${introHtml}
-                    </p>`
-                  : ""
-              }
-              ${
-                ctaLabel && ctaUrl
-                  ? `<div style="margin-top:${introHtml ? "22px" : "18px"};">
-                      <a href="${escapeHtml(
-                        ctaUrl
-                      )}" target="_blank" style="display:inline-block;padding:13px 28px;background-color:#0A0A0A;color:#FFFFFF;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;font-weight:500;">
-                        ${escapeHtml(ctaLabel)}
-                      </a>
-                    </div>`
-                  : ""
-              }
             </td>
           </tr>
 
-          ${bodyRowsHtml}
-
-          <!-- Footer -->
+          <!-- Bordered White Email Card Body -->
           <tr>
-            <td align="center" style="padding:22px 36px 32px 36px;border-top:1px solid #E5E5E5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;line-height:1.65;color:#767676;">
-              Client Care: <a href="mailto:${escapeHtml(
-                supportEmail
-              )}" style="color:#111111;text-decoration:underline;">${escapeHtml(
+            <td style="padding:0;background-color:#FFFFFF;border-left:1px solid #E5E5E5;border-right:1px solid #E5E5E5;border-bottom:1px solid #E5E5E5;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#FFFFFF;">
+                <!-- Title & Greeting Block -->
+                <tr>
+                  <td align="center" style="padding:32px 36px 28px 36px;border-bottom:1px solid #E5E5E5;">
+                    <div style="${headingStyle}">
+                      ${escapeHtml(heading)}
+                    </div>
+                    ${
+                      subheadline
+                        ? `<div style="${subheadlineStyle}">
+                            ${escapeHtml(subheadline)}
+                          </div>`
+                        : ""
+                    }
+                    ${
+                      metaLines && metaLines.length > 0
+                        ? `<div style="margin-top:14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.7;color:#111111;">
+                            ${metaLines.map((line) => escapeHtml(line)).join("<br />")}
+                          </div>`
+                        : ""
+                    }
+                    ${
+                      introHtml
+                        ? `<p style="margin:16px auto 0 auto;max-width:480px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.65;color:#333333;">
+                            ${introHtml}
+                          </p>`
+                        : ""
+                    }
+                    ${
+                      ctaLabel && ctaUrl
+                        ? `<div style="margin-top:${introHtml ? "22px" : "18px"};">
+                            <a href="${escapeHtml(
+                              ctaUrl
+                            )}" target="_blank" style="display:inline-block;padding:13px 28px;background-color:#0A0A0A;color:#FFFFFF;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;font-weight:500;">
+                              ${escapeHtml(ctaLabel)}
+                            </a>
+                          </div>`
+                        : ""
+                    }
+                  </td>
+                </tr>
+
+                ${bodyRowsHtml}
+
+                <!-- Footer -->
+                <tr>
+                  <td align="center" style="padding:22px 36px 32px 36px;border-top:1px solid #E5E5E5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;line-height:1.65;color:#767676;">
+                    Client Care: <a href="mailto:${escapeHtml(
+                      supportEmail
+                    )}" style="color:#111111;text-decoration:underline;">${escapeHtml(
     supportEmail
   )}</a><br />
-              &copy; ${year} ILLUSION
+                    &copy; ${year} ILLUSION
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
         </table>

@@ -307,7 +307,7 @@ export async function sendOrderConfirmationEmail(
           }
           <tr>
             <td style="padding:14px 0 6px 0;border-top:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.4;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:#111111;">
-              Total Settled (AED)
+              TOTAL
             </td>
             <td align="right" style="padding:14px 0 6px 0;border-top:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.4;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:#111111;white-space:nowrap;">
               ${escapeHtml(formattedTotal)}
@@ -335,7 +335,7 @@ export async function sendOrderConfirmationEmail(
               <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#767676;margin-bottom:8px;">
                 Shipping Address
               </div>
-              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#111111;">
+              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;font-weight:400;line-height:1.65;color:#111111;">
                 ${shippingAddressLines.map((l) => escapeHtml(l)).join("<br />")}
               </div>
             </td>
@@ -343,7 +343,7 @@ export async function sendOrderConfirmationEmail(
               <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#767676;margin-bottom:8px;">
                 Billing Address
               </div>
-              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#111111;">
+              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;font-weight:400;line-height:1.65;color:#111111;">
                 ${billingAddressLines.map((l) => escapeHtml(l)).join("<br />")}
               </div>
             </td>
@@ -353,7 +353,7 @@ export async function sendOrderConfirmationEmail(
               <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#767676;margin-bottom:4px;">
                 Dispatch Method
               </div>
-              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#111111;font-weight:500;">
+              <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;font-weight:400;line-height:1.65;color:#111111;">
                 ${escapeHtml(shippingMethodName)}
               </div>
             </td>
@@ -408,7 +408,7 @@ export async function sendOrderConfirmationEmail(
       ? [`Discount: - ${formatAED(discountAmount)}`]
       : []),
     ...(taxAmount > 0 ? [`Taxes: ${formatAED(taxAmount)}`] : []),
-    `TOTAL SETTLED (AED): ${formattedTotal}`,
+    `TOTAL: ${formattedTotal}`,
     ...(showDisplayCurrencyNote
       ? [
           `Display Currency Viewed at Checkout: ${displayCurrencyViewed} — Settled 100% in AED`,
