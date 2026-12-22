@@ -91,5 +91,57 @@ export default defineMiddlewares({
         },
       ],
     },
+    {
+      matcher: "/admin/orders",
+      methods: ["GET"],
+      middlewares: [
+        async (
+          req: MedusaRequest,
+          _res: MedusaResponse,
+          next: MedusaNextFunction
+        ) => {
+          try {
+            await ensureIllusionOrderNumberSequenceOnce(req.scope)
+            const rawQ = req.query?.q
+            if (typeof rawQ === "string" && /^#+\d+$/.test(rawQ.trim())) {
+              req.query.q = rawQ.trim().replace(/^#+/, "")
+            }
+            const filterable = (
+              req as MedusaRequest & {
+                filterableFields?: Record<string, unknown>
+              }
+            ).filterableFields
+            if (
+              filterable &&
+              typeof filterable.q === "string" &&
+              /^#+\d+$/.test(filterable.q.trim())
+            ) {
+              filterable.q = filterable.q.trim().replace(/^#+/, "")
+            }
+          } catch {
+            // Never block admin orders list/search
+          }
+          next()
+        },
+      ],
+    },
+    {
+      matcher: "/admin/orders/:id",
+      methods: ["GET"],
+      middlewares: [
+        async (
+          req: MedusaRequest,
+          _res: MedusaResponse,
+          next: MedusaNextFunction
+        ) => {
+          try {
+            await ensureIllusionOrderNumberSequenceOnce(req.scope)
+          } catch {
+            // Never block admin order detail
+          }
+          next()
+        },
+      ],
+    },
   ],
 })

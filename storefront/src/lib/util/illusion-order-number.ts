@@ -8,16 +8,37 @@ export type OrderWithIllusionNumber = {
   customer?: { first_name?: string | null } | null
 }
 
+export const ILLUSION_NATIVE_DISPLAY_ID_FLOOR = 29000000
+
 /**
  * Returns the 8-digit ILLUSION Order Number (`29XXXX21`).
- * Reads `order.metadata?.illusion_order_number` first, then `custom_display_id`.
- * NEVER pads raw low `display_id` (`1`, `2`, `3`) into a misleading `29000221` string!
+ *
+ * Idempotency Guard:
+ * 1. If `order.display_id` is already in the native 8-digit `29XXXX21` range (`>= 29000000`),
+ *    returns `String(Math.trunc(Number(display_id)))` directly (never double-applying any offset).
+ * 2. Otherwise reads `order.metadata?.illusion_order_number`, then `order.custom_display_id`.
+ * 3. NEVER pads raw low `display_id` (`1`, `2`, `3`) into a misleading `29000221` string!
  */
 export function getIllusionOrderNumber(
   order?: OrderWithIllusionNumber | null
 ): string {
   if (!order) {
     return ""
+  }
+
+  if (
+    order.display_id !== null &&
+    order.display_id !== undefined &&
+    String(order.display_id).trim() !== ""
+  ) {
+    const cleanedDisplay = String(order.display_id).trim().replace(/^#+/, "")
+    const numericDisplay = Number(cleanedDisplay)
+    if (
+      Number.isFinite(numericDisplay) &&
+      numericDisplay >= ILLUSION_NATIVE_DISPLAY_ID_FLOOR
+    ) {
+      return String(Math.trunc(numericDisplay))
+    }
   }
 
   const rawMetaNumber =
@@ -29,14 +50,14 @@ export function getIllusionOrderNumber(
     (typeof rawMetaNumber === "string" || typeof rawMetaNumber === "number") &&
     String(rawMetaNumber).trim() !== ""
   ) {
-    return String(rawMetaNumber).trim()
+    return String(rawMetaNumber).trim().replace(/^#+/, "")
   }
 
   if (
     typeof order.custom_display_id === "string" &&
     order.custom_display_id.trim() !== ""
   ) {
-    return order.custom_display_id.trim()
+    return order.custom_display_id.trim().replace(/^#+/, "")
   }
 
   if (
@@ -44,7 +65,7 @@ export function getIllusionOrderNumber(
     order.display_id !== undefined &&
     String(order.display_id).trim() !== ""
   ) {
-    return String(order.display_id).trim().replace(/^#/, "")
+    return String(order.display_id).trim().replace(/^#+/, "")
   }
 
   const fallbackId = (order.id || "").trim()
