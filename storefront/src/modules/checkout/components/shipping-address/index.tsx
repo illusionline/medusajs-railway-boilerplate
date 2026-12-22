@@ -11,6 +11,7 @@ import { mapKeys } from "lodash"
 import React, { useEffect, useMemo, useState } from "react"
 import AddressSelect from "../address-select"
 import CountrySelect from "../country-select"
+import PhoneInputWithCountryCode from "../phone-input"
 
 function readPreferredCountryIso2Lower(): string {
   if (typeof document === "undefined") return "ae"
@@ -243,7 +244,7 @@ const ShippingAddress = ({
           data-testid="billing-address-checkbox"
         />
       </div>
-      <div className="grid grid-cols-2 gap-4 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <Input
           label="Email"
           name="email"
@@ -255,13 +256,17 @@ const ShippingAddress = ({
           required
           data-testid="shipping-email-input"
         />
-        <Input
+        <PhoneInputWithCountryCode
           label="Phone"
           name="shipping_address.phone"
-          type="tel"
-          autoComplete="tel"
+          countryCode={formData["shipping_address.country_code"]}
           value={formData["shipping_address.phone"]}
-          onChange={handleChange}
+          onValueChange={(nextE164) =>
+            setFormData((prev: Record<string, any>) => ({
+              ...prev,
+              "shipping_address.phone": nextE164,
+            }))
+          }
           required
           data-testid="shipping-phone-input"
         />

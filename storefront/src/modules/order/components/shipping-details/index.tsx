@@ -1,4 +1,5 @@
 import { convertToLocale } from "@lib/util/money"
+import { normalizeToStrictE164 } from "@lib/util/phone-countries"
 import { HttpTypes } from "@medusajs/types"
 import { Heading, Text } from "@medusajs/ui"
 
@@ -59,7 +60,10 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           </Text>
           {order.shipping_address?.phone && (
             <Text className="txt-medium !font-normal text-ui-fg-subtle break-words no-underline text-inherit">
-              {order.shipping_address.phone}
+              {normalizeToStrictE164(
+                order.shipping_address.phone,
+                order.shipping_address.country_code
+              ) || order.shipping_address.phone}
             </Text>
           )}
           <Text className="txt-medium !font-normal text-ui-fg-subtle break-all [overflow-wrap:anywhere] no-underline text-inherit">

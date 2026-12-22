@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import {
   EmailAddressRecord,
+  EmailThumbnailCandidateItem,
   escapeHtml,
   extractStandardSizeLabel,
   formatAddressLines,
@@ -15,10 +16,12 @@ import {
   formatOrderDisplayId,
   renderEditorialEmailShell,
   resolveEmailEnv,
+  resolveItemThumbnail,
   sendGmailSmtpMail,
   toSafeNumber,
 } from "./gmail-smtp"
 import { ensureOrderHasIllusionNumber } from "./illusion-order-number"
+import { normalizePhoneToE164 } from "./phone-e164"
 
 export type TransactionalEmailResult = {
   skipped: boolean
@@ -28,7 +31,7 @@ export type TransactionalEmailResult = {
   sentAt: string
 }
 
-type OrderItemRecord = {
+type OrderItemRecord = EmailThumbnailCandidateItem & {
   id: string
   title?: string | null
   product_title?: string | null
@@ -45,9 +48,13 @@ type OrderItemRecord = {
     id?: string
     sku?: string | null
     title?: string | null
+    thumbnail?: string | null
+    images?: Array<{ url?: string | null } | null> | null
   } | null
   product?: {
     id?: string
+    thumbnail?: string | null
+    images?: Array<{ url?: string | null } | null> | null
     mid_code?: string | null
     metadata?: Record<string, unknown> | null
   } | null
@@ -240,7 +247,12 @@ export async function sendInternalNewOrderAlertEmail(
       "shipping_subtotal",
       "metadata",
       "items.*",
+      "items.thumbnail",
+      "items.variant.*",
       "items.variant.sku",
+      "items.product.id",
+      "items.product.thumbnail",
+      "items.product.images.*",
       "items.product.mid_code",
       "items.product.metadata",
       "shipping_address.*",
@@ -297,11 +309,14 @@ export async function sendInternalNewOrderAlertEmail(
       : "DHL Express Worldwide")
 
   const customerEmail = (order.email || "Not provided").trim()
-  const customerPhone = (
+  const rawPhone = (
     order.shipping_address?.phone ||
     order.billing_address?.phone ||
-    "Not provided"
+    ""
   ).trim()
+  const customerPhone = rawPhone
+    ? normalizePhoneToE164(rawPhone, countryCode) || rawPhone
+    : "Not provided"
   const shippingAddressLines = formatAddressLines(order.shipping_address)
   const paymentStatus = resolvePaymentStatusSummary(order, formattedTotal)
   const adminOrderUrl = `${env.backendUrl}/app/orders/${encodeURIComponent(
@@ -322,6 +337,7 @@ export async function sendInternalNewOrderAlertEmail(
       title: (item.product_title || item.title || "ILLUSION Gown").trim(),
       sku: resolveItemSkuOrProductId(item),
       size: extractStandardSizeLabel(item) || "Standard",
+      thumbnail: resolveItemThumbnail(item),
       quantity: qty,
       unitPriceFormatted: formatAED(unitPrice),
       lineTotalFormatted: formatAED(lineTotal),
@@ -329,23 +345,32 @@ export async function sendInternalNewOrderAlertEmail(
   })
 
   const itemsRowsHtml = alertItems
-    .map(
-      (item) => `
+    .map((item) => {
+      const thumbCell = item.thumbnail
+        ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(
+            item.title
+          )}" width="56" height="72" style="display:block;width:56px;height:72px;object-fit:cover;border:1px solid #E5E5E5;background-color:#F7F7F7;" />`
+        : `<div style="width:56px;height:72px;border:1px solid #E5E5E5;background-color:#F7F7F7;text-align:center;line-height:72px;font-family:Georgia,serif;font-size:11px;color:#767676;">IL</div>`
+
+      return `
       <tr>
-        <td style="padding:12px 10px 12px 0;border-bottom:1px solid #E5E5E5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;color:#111111;">
+        <td valign="top" width="68" style="padding:12px 12px 12px 0;border-bottom:1px solid #E5E5E5;">
+          ${thumbCell}
+        </td>
+        <td valign="top" style="padding:12px 10px 12px 0;border-bottom:1px solid #E5E5E5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;color:#111111;">
           <strong>${escapeHtml(item.title)}</strong><br />
           <span style="font-size:11px;color:#767676;">SKU / ID: ${escapeHtml(
             item.sku
           )} &middot; Size: ${escapeHtml(item.size)}</span>
         </td>
-        <td align="center" style="padding:12px 8px;border-bottom:1px solid #E5E5E5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#111111;">
+        <td valign="top" align="center" style="padding:12px 8px;border-bottom:1px solid #E5E5E5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#111111;">
           ${item.quantity}
         </td>
-        <td align="right" style="padding:12px 0 12px 8px;border-bottom:1px solid #E5E5E5;white-space:nowrap;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#111111;">
+        <td valign="top" align="right" style="padding:12px 0 12px 8px;border-bottom:1px solid #E5E5E5;white-space:nowrap;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#111111;">
           ${escapeHtml(item.unitPriceFormatted)}
         </td>
       </tr>`
-    )
+    })
     .join("")
 
   const bodyRowsHtml = `
@@ -395,7 +420,7 @@ export async function sendInternalNewOrderAlertEmail(
         </div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
-            <th align="left" style="padding:6px 0;border-bottom:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#767676;">Item / SKU / Size</th>
+            <th colspan="2" align="left" style="padding:6px 0;border-bottom:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#767676;">Item / SKU / Size</th>
             <th align="center" style="padding:6px 8px;border-bottom:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#767676;">Qty</th>
             <th align="right" style="padding:6px 0;border-bottom:1px solid #111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#767676;">Unit Price</th>
           </tr>
@@ -566,6 +591,9 @@ export async function sendShipmentDispatchedEmail(
       "order.currency_code",
       "order.metadata",
       "order.items.*",
+      "order.items.variant.*",
+      "order.items.product.thumbnail",
+      "order.items.product.images.*",
       "order.shipping_address.*",
       "order.shipping_methods.*",
     ],
@@ -599,6 +627,9 @@ export async function sendShipmentDispatchedEmail(
           "currency_code",
           "metadata",
           "items.*",
+          "items.variant.*",
+          "items.product.thumbnail",
+          "items.product.images.*",
           "shipping_address.*",
           "shipping_methods.*",
         ],
@@ -726,20 +757,14 @@ export async function sendShipmentDispatchedEmail(
               "ILLUSION Gown"
             ).trim(),
             size: matched ? extractStandardSizeLabel(matched) : "",
-            thumbnail:
-              matched?.thumbnail && /^https?:\/\//i.test(matched.thumbnail)
-                ? matched.thumbnail
-                : null,
+            thumbnail: resolveItemThumbnail(matched),
             quantity: qty,
           }
         })
       : orderItems.map((item) => ({
           title: (item.product_title || item.title || "ILLUSION Gown").trim(),
           size: extractStandardSizeLabel(item),
-          thumbnail:
-            item.thumbnail && /^https?:\/\//i.test(item.thumbnail)
-              ? item.thumbnail
-              : null,
+          thumbnail: resolveItemThumbnail(item),
           quantity: Math.max(1, Math.round(toSafeNumber(item.quantity) || 1)),
         }))
 
@@ -1052,6 +1077,9 @@ export async function sendOrderCanceledEmail(
       "total",
       "metadata",
       "items.*",
+      "items.variant.*",
+      "items.product.thumbnail",
+      "items.product.images.*",
     ],
     filters: { id: orderId },
   })
@@ -1107,10 +1135,7 @@ export async function sendOrderCanceledEmail(
     return {
       title: (item.product_title || item.title || "ILLUSION Gown").trim(),
       size: extractStandardSizeLabel(item),
-      thumbnail:
-        item.thumbnail && /^https?:\/\//i.test(item.thumbnail)
-          ? item.thumbnail
-          : null,
+      thumbnail: resolveItemThumbnail(item),
       quantity: qty,
       lineTotalFormatted: formatAED(lineTotal),
     }

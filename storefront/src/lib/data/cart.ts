@@ -3,6 +3,10 @@
 import { sdk } from "@lib/config"
 import { getLocale } from "@lib/data/locale-actions"
 import medusaError from "@lib/util/medusa-error"
+import {
+  STRICT_E164_PHONE_REGEX,
+  normalizeToStrictE164,
+} from "@lib/util/phone-countries"
 import { resolveAllowlistedStorefrontOrigin } from "@lib/util/public-origin"
 import { HttpTypes } from "@medusajs/types"
 import { revalidatePath, revalidateTag } from "next/cache"
@@ -568,6 +572,15 @@ export async function setAddresses(
     const getTrimmed = (key: string) =>
       ((formData.get(key) as string | null) ?? "").trim()
 
+    const shippingCountryCode = getTrimmed(
+      "shipping_address.country_code"
+    ).toLowerCase()
+    const normalizedShippingPhone = normalizeToStrictE164(
+      getTrimmed("shipping_address.phone"),
+      shippingCountryCode,
+      getTrimmed("shipping_address.phone_dial_code")
+    )
+
     const shippingAddress = {
       first_name: getTrimmed("shipping_address.first_name"),
       last_name: getTrimmed("shipping_address.last_name"),
@@ -576,9 +589,9 @@ export async function setAddresses(
       company: "",
       postal_code: getTrimmed("shipping_address.postal_code"),
       city: getTrimmed("shipping_address.city"),
-      country_code: getTrimmed("shipping_address.country_code").toLowerCase(),
+      country_code: shippingCountryCode,
       province: getTrimmed("shipping_address.province"),
-      phone: getTrimmed("shipping_address.phone"),
+      phone: normalizedShippingPhone || "",
     }
 
     if (!shippingAddress.address_1 || !shippingAddress.address_2) {
@@ -587,9 +600,12 @@ export async function setAddresses(
       )
     }
 
-    if (!shippingAddress.phone) {
+    if (
+      !normalizedShippingPhone ||
+      !STRICT_E164_PHONE_REGEX.test(normalizedShippingPhone)
+    ) {
       throw new Error(
-        "Please enter a valid contact phone number for courier delivery."
+        "Please enter a valid contact phone number including country code (e.g. +971501234567)."
       )
     }
 
@@ -602,6 +618,15 @@ export async function setAddresses(
     if (sameAsBilling === "on") {
       data.billing_address = { ...shippingAddress }
     } else {
+      const billingCountryCode = getTrimmed(
+        "billing_address.country_code"
+      ).toLowerCase()
+      const normalizedBillingPhone = normalizeToStrictE164(
+        getTrimmed("billing_address.phone"),
+        billingCountryCode,
+        getTrimmed("billing_address.phone_dial_code")
+      )
+
       const billingAddress = {
         first_name: getTrimmed("billing_address.first_name"),
         last_name: getTrimmed("billing_address.last_name"),
@@ -610,9 +635,9 @@ export async function setAddresses(
         company: "",
         postal_code: getTrimmed("billing_address.postal_code"),
         city: getTrimmed("billing_address.city"),
-        country_code: getTrimmed("billing_address.country_code").toLowerCase(),
+        country_code: billingCountryCode,
         province: getTrimmed("billing_address.province"),
-        phone: getTrimmed("billing_address.phone"),
+        phone: normalizedBillingPhone || "",
       }
 
       if (!billingAddress.address_1 || !billingAddress.address_2) {
@@ -621,8 +646,13 @@ export async function setAddresses(
         )
       }
 
-      if (!billingAddress.phone) {
-        throw new Error("Please enter a valid billing contact phone number.")
+      if (
+        !normalizedBillingPhone ||
+        !STRICT_E164_PHONE_REGEX.test(normalizedBillingPhone)
+      ) {
+        throw new Error(
+          "Please enter a valid billing contact phone number including country code (e.g. +971501234567)."
+        )
       }
 
       data.billing_address = billingAddress

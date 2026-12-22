@@ -2,6 +2,7 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ensureOrderHasIllusionNumber } from "../lib/illusion-order-number"
 import { sendOrderConfirmationEmail } from "../lib/order-confirmation-email"
+import { syncOrderAndCustomerPhoneE164 } from "../lib/phone-e164"
 import { sendInternalNewOrderAlertEmail } from "../lib/transactional-emails"
 
 export default async function orderPlacedEmailSubscriber({
@@ -23,6 +24,16 @@ export default async function orderPlacedEmailSubscriber({
     const message = err instanceof Error ? err.message : String(err)
     logger.warn(
       `[order-email] Non-fatal warning verifying illusion_order_number for ${orderId}: ${message}`
+    )
+  }
+
+  // Ensure order shipping/billing phones and linked customer.phone are normalized to strict E.164 (+xxxxxxxxxxxx)
+  try {
+    await syncOrderAndCustomerPhoneE164(container, orderId)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    logger.warn(
+      `[order-email] Non-fatal warning syncing E.164 phone for ${orderId}: ${message}`
     )
   }
 

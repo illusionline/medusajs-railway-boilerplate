@@ -4,6 +4,7 @@ import {
   getIllusionOrderNumber,
   OrderWithIllusionNumber,
 } from "./illusion-order-number"
+import { normalizePhoneToE164 } from "./phone-e164"
 
 export type EmailAddressRecord = {
   first_name?: string | null
@@ -236,10 +237,98 @@ export function formatAddressLines(addr?: EmailAddressRecord | null): string[] {
     lines.push(addr.country_code.trim().toUpperCase())
   }
   if (addr.phone?.trim()) {
-    lines.push(`Tel: ${addr.phone.trim()}`)
+    const normalizedPhone =
+      normalizePhoneToE164(addr.phone, addr.country_code) || addr.phone.trim()
+    lines.push(`Tel: ${normalizedPhone}`)
   }
 
   return lines.length > 0 ? lines : ["Not provided"]
+}
+
+export type EmailThumbnailCandidateItem = {
+  thumbnail?: string | null
+  variant?: {
+    thumbnail?: string | null
+    images?: Array<{ url?: string | null } | null> | null
+    product?: {
+      thumbnail?: string | null
+      images?: Array<{ url?: string | null } | null> | null
+    } | null
+  } | null
+  product?: {
+    thumbnail?: string | null
+    images?: Array<{ url?: string | null } | null> | null
+  } | null
+}
+
+/**
+ * Resolves a line item's dress thumbnail across item, variant, and product images,
+ * ensuring an absolute, Gmail-safe percent-encoded HTTPS/HTTP URL.
+ */
+export function resolveItemThumbnail(
+  item?: EmailThumbnailCandidateItem | null
+): string | null {
+  if (!item) {
+    return null
+  }
+
+  const candidates = [
+    item.thumbnail,
+    item.variant?.thumbnail,
+    item.variant?.images?.[0]?.url,
+    item.product?.thumbnail,
+    item.product?.images?.[0]?.url,
+    item.variant?.product?.thumbnail,
+    item.variant?.product?.images?.[0]?.url,
+  ]
+
+  const raw = candidates.find(
+    (c): c is string => typeof c === "string" && c.trim() !== ""
+  )
+  if (!raw) {
+    return null
+  }
+
+  let cleaned = raw.trim()
+
+  if (cleaned.startsWith("//")) {
+    cleaned = `https:${cleaned}`
+  } else if (!/^https?:\/\//i.test(cleaned)) {
+    const env = resolveEmailEnv()
+    const s3Base = (process.env.AWS_S3_FILE_URL || "")
+      .trim()
+      .replace(/\/+$/, "")
+    const publicStorefront = /^https:\/\//i.test(env.storefrontUrl)
+      ? env.storefrontUrl
+      : "https://beta.illusionline.com"
+    const publicBackend = /^https:\/\//i.test(env.backendUrl)
+      ? env.backendUrl
+      : ""
+
+    const relPath = cleaned.replace(/^\/+/, "")
+    if (cleaned.startsWith("/static/") && publicBackend) {
+      cleaned = `${publicBackend}/${relPath}`
+    } else if (
+      s3Base &&
+      !cleaned.startsWith("/images/") &&
+      !cleaned.startsWith("/email/")
+    ) {
+      cleaned = `${s3Base}/${relPath}`
+    } else {
+      cleaned = `${publicStorefront}/${relPath}`
+    }
+  }
+
+  try {
+    const parsed = new URL(cleaned)
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null
+    }
+    return parsed.href
+  } catch {
+    const encoded = encodeURI(cleaned)
+    return /^https?:\/\//i.test(encoded) ? encoded : null
+  }
 }
 
 export function extractStandardSizeLabel(item: {

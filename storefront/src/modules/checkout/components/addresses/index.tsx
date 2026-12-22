@@ -2,6 +2,7 @@
 
 import { setAddresses } from "@lib/data/cart"
 import compareAddresses from "@lib/util/compare-addresses"
+import { normalizeToStrictE164 } from "@lib/util/phone-countries"
 import { CheckCircleSolid } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Text, useToggleState } from "@medusajs/ui"
@@ -166,7 +167,10 @@ const Addresses = ({
                     Contact
                   </Text>
                   <Text className="txt-medium !font-normal text-ui-fg-subtle break-words no-underline">
-                    {cart.shipping_address.phone}
+                    {normalizeToStrictE164(
+                      cart.shipping_address.phone,
+                      cart.shipping_address.country_code
+                    ) || cart.shipping_address.phone}
                   </Text>
                   <Text className="txt-medium !font-normal text-ui-fg-subtle break-all [overflow-wrap:anywhere] no-underline">
                     {cart.email}
@@ -206,6 +210,14 @@ const Addresses = ({
                       <Text className="txt-medium !font-normal text-ui-fg-subtle">
                         {cart.billing_address?.country_code?.toUpperCase()}
                       </Text>
+                      {cart.billing_address?.phone && (
+                        <Text className="txt-medium !font-normal text-ui-fg-subtle break-words no-underline">
+                          {normalizeToStrictE164(
+                            cart.billing_address.phone,
+                            cart.billing_address.country_code
+                          ) || cart.billing_address.phone}
+                        </Text>
+                      )}
                     </>
                   )}
                 </div>

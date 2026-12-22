@@ -7,6 +7,7 @@ import {
 } from "@modules/layout/config/preferences"
 import React, { useEffect, useState } from "react"
 import CountrySelect from "../country-select"
+import PhoneInputWithCountryCode from "../phone-input"
 
 const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
   const [formData, setFormData] = useState<any>({
@@ -151,16 +152,22 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           onChange={handleChange}
           data-testid="billing-province-input"
         />
-        <Input
-          label="Phone"
-          name="billing_address.phone"
-          type="tel"
-          autoComplete="tel"
-          value={formData["billing_address.phone"]}
-          onChange={handleChange}
-          required
-          data-testid="billing-phone-input"
-        />
+        <div className="col-span-2 sm:col-span-1">
+          <PhoneInputWithCountryCode
+            label="Phone"
+            name="billing_address.phone"
+            countryCode={formData["billing_address.country_code"]}
+            value={formData["billing_address.phone"]}
+            onValueChange={(nextE164) =>
+              setFormData((prev: any) => ({
+                ...prev,
+                "billing_address.phone": nextE164,
+              }))
+            }
+            required
+            data-testid="billing-phone-input"
+          />
+        </div>
       </div>
     </>
   )

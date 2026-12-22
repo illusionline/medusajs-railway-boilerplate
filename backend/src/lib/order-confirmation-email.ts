@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import {
   EmailAddressRecord,
+  EmailThumbnailCandidateItem,
   escapeHtml,
   extractStandardSizeLabel,
   formatAddressLines,
@@ -13,6 +14,7 @@ import {
   formatEditorialDate,
   renderEditorialEmailShell,
   resolveEmailEnv,
+  resolveItemThumbnail,
   sendGmailSmtpMail,
   toSafeNumber,
 } from "./gmail-smtp"
@@ -30,7 +32,7 @@ export type SendOrderConfirmationResult = {
   sentAt: string
 }
 
-type OrderLineItem = {
+type OrderLineItem = EmailThumbnailCandidateItem & {
   id: string
   title?: string | null
   product_title?: string | null
@@ -112,6 +114,10 @@ export async function sendOrderConfirmationEmail(
       "tax_total",
       "metadata",
       "items.*",
+      "items.thumbnail",
+      "items.variant.*",
+      "items.product.thumbnail",
+      "items.product.images.*",
       "customer.first_name",
       "shipping_address.*",
       "billing_address.*",
@@ -208,10 +214,7 @@ export async function sendOrderConfirmationEmail(
     return {
       title: (item.product_title || item.title || "ILLUSION Gown").trim(),
       size: extractStandardSizeLabel(item),
-      thumbnail:
-        item.thumbnail && /^https?:\/\//i.test(item.thumbnail)
-          ? item.thumbnail
-          : null,
+      thumbnail: resolveItemThumbnail(item),
       quantity: qty,
       unitPriceFormatted: formatAED(unitPrice),
       lineTotalFormatted: formatAED(lineTotal),
