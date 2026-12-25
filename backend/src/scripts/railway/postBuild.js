@@ -15,6 +15,20 @@ if (fs.existsSync(envPath)) {
   fs.copyFileSync(envPath, path.join(MEDUSA_SERVER_PATH, ".env"));
 }
 
+const patchScriptSrc = path.join(
+  process.cwd(),
+  "scripts",
+  "patch-medusa-upload-limit.mjs",
+);
+if (fs.existsSync(patchScriptSrc)) {
+  const serverScriptsDir = path.join(MEDUSA_SERVER_PATH, "scripts");
+  fs.mkdirSync(serverScriptsDir, { recursive: true });
+  fs.copyFileSync(
+    patchScriptSrc,
+    path.join(serverScriptsDir, "patch-medusa-upload-limit.mjs"),
+  );
+}
+
 const args = process.argv.slice(2);
 const skipProdInstall = args.includes("--dev");
 

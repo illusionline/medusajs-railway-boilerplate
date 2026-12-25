@@ -143,5 +143,12 @@ export default defineMiddlewares({
         },
       ],
     },
+    {
+      matcher: "/admin/uploads",
+      methods: ["POST"],
+      bodyParser: {
+        sizeLimit: "250mb",
+      },
+    },
   ],
 })
