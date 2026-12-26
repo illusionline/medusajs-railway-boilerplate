@@ -219,6 +219,13 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
               Worldwide DHL Express flat-rate delivery at $25 (2–5 business days
               from dispatch).
             </p>
+            <p>
+              <strong className="font-medium text-[#111111]">
+                Processing Time:
+              </strong>{" "}
+              Orders undergo a standard 1–5 business day processing period prior
+              to dispatch, subject to seasonal demand and atelier volume.
+            </p>
           </div>
         )}
       </div>
